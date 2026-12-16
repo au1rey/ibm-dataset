@@ -1,0 +1,566 @@
+---
+title: "IBM Employee Retention Analysis"
+author: 
+  - name: Audrey Saidel, Rohit Binoy, Raner Chow
+    affiliations: 
+      - name: Southern New Hampshire University
+format: html
+css: styles.scss
+date: 10/31/2026
+date-modified: 11/06/2026
+title-block-banner: "#041f6d"
+description: "Synthetic data on IBM employee retention from Kaggle"
+theme: journal
+date-format: long
+toc: true
+code-fold: true
+warning: false
+---
+# Executive Summary
+
+**Question** Which workforce factors are associated with employee attrition, and how well can a classification model flag employees at elevated risk of leaving? We studied the synthetic IBM HR Analytics Employee Attrition dataset (1,470 employees, 35 fields, about 16% leavers). 
+
+**Approach** We split off 368 employees (25%) as a test set and did all exploration, feature decisions, model selection and threshold selection on the other 1,102. We checked data quality, removed overlapping predictors with a generalized variance inflation factor (GVIF) rule, tested feature changes and imbalance handling by repeated cross-validation, and compared logistic regression with a decision tree, random forest, gradient boosting and an SVM. We then chose a decision threshold from published attrition research and the cost of turnover, checked calibration and subgroup errors, and ran the test set once.
+
+**Main results**
+
+- A regularized logistic regression on prepared features matched or beat every alternative. Cross-validated PR-AUC 0.656 and ROC-AUC 0.848, up from 0.628 and 0.841 from our starting model.
+- Handling the class imbalance turned out to be a threshold choice. Class weights, SMOTE and oversampling did not improve the ranking of employees, so we trained without them and chose the threshold (0.19) explicitly.
+- On the 368 held-out employees the model caught 40 of 59 leavers (recall 0.68, 95% interval 0.56 to 0.80) with precision 0.36 (1.8 false alarms per leaver caught). That is below our 0.75 recall target and below the training estimate, and we report it as it is.
+- Overtime is by far the strongest factor (about 4.1 times the odds of leaving). Sales Representative roles, being single, frequent travel and more previous employers go with higher attrition. These are associations, not causes.
+- The model's errors are uneven, as it misses more leavers among older and married employees and flags young and single employees who stay more often.
+
+**Use and limits** The model is for studying workforce patterns and designing support programs, and it must never be used to discipline, rank, or terminate an individual. We present findings and their limits. Whether and how the scores are used is a decision for the organization.
+
+# Introduction
+
+## Problem statement
+
+Which workforce and job-experience factors are associated with employee attrition, and can a classification model identify employees at elevated risk of leaving, so that an organization can design better retention and support programs?
+
+We build a binary classifier for `Attrition` (Yes/No) on the IBM HR Analytics dataset.
+
+## Background
+
+Attrition is expensive. Across 30 case studies of turnover costs, Boushey and Glynn (2012) found a median cost of about 21% of an employee's annual salary, and up to 213% for very senior roles. A review of 31 case studies by Bahn and Sanchez Cumming (2020) reports an average of about 40% of annual wages and a median of 23.5%, with individual estimates ranging from 2% to almost 150% depending on the job. These figures cover recruiting, hiring, training and lost productivity.
+
+Organizations usually learn about attrition after the fact, through exit interviews and turnover reports. A model trained on past records can show earlier which working conditions (for example, overtime, short tenure, low engagement) go together with leaving, and which groups are affected most.
+
+## Why it matters
+
+- A transparent model shows which factors move with attrition.
+- If attrition clusters in particular segments, HR can pilot workload, mentoring or career-path programs there instead of spreading effort across everyone.
+-Risk estimates can inform staffing forecasts and help compare cohorts before and after a program.
+- Attrition data describes people. At this model's precision most flags are false alarms, so a score is a reason to look closer, not a final judgement. We report how the model's errors differ across groups and leave decisions about use to a hypothetical organization.
+
+## Overview of our approach
+
+We split the data first and keep 368 employees (25%) untouched as a test set. On the remaining 1,102 training employees we explore the data, check feature quality, and compare logistic regression with a decision tree, a random forest, gradient boosting and a support vector machine, using repeated cross-validation. 
+
+We chose logistic regression as the final model because it ranked leavers as well as the best alternative by cross-validated PR-AUC and is the easiest to explain. We then chose a decision threshold from research on imbalanced attrition data and from the cost of turnover, checked calibration and subgroup errors, and ran the test set once.
+
+# Methodology
+
+## Dataset description
+
+| Item | Detail |
+|---|---|
+| Source | Kaggle: IBM HR Analytics Employee Attrition & Performance (pavansubhasht). A fictional dataset created by IBM data scientists, so findings are **not** real-world HR truths. |
+| Instances | 1,470 employees |
+| Features | 35 columns: demographics, role, pay, tenure, overtime and satisfaction ratings (data dictionary in Appendix) |
+| Target | `Attrition` (Yes/No). About 16% of employees left. |
+| Task | Supervised binary classification. The positive class is `Attrition = Yes`. |
+| Prediction timing | The prediction is made for a current employee, using only the information HR already holds, to estimate the risk of leaving in the coming period. The dataset does not record when employees left, so the exact window is an assumption. |
+
+: Dataset summary. {#tbl-dataset}
+
+There are no missing values, no duplicate rows and no duplicate employee numbers. The main data steps were
+
+- **Dropped columns.** Four columns are constant or identifiers (`EmployeeCount`, `EmployeeNumber`, `Over18`, `StandardHours`), leaving 30 candidate predictors. 14 numeric, 9 ordinal and 7 categorical.
+- **Recoded values.** All 140 training employees coded `NumCompaniesWorked = 0` have exactly one year of work experience before joining, while most employees coded 1 (362 of 397) have none. The 0 most likely means 1, so we recoded it.
+- **Redundant and noisy columns.** We checked collinearity with generalized variance inflation factors using the rule of thumb that a VIF above 5 is a problem (James et al., 2021). `MonthlyIncome`, `Department` and `JobLevel` were removed, and `YearsAtCompany` was removed at a re-check once the engineered features were added. The pay-rate columns (`DailyRate`, `HourlyRate`, `MonthlyRate`) are almost uncorrelated with income (correlations 0.02, −0.01 and 0.03), which is unusual for pay measures, and `PerformanceRating` takes only the values 3 and 4 and is fully determined by `PercentSalaryHike` (every hike of 20% or more is a 4). We tested dropping these as noise or redundant.
+- **Encoding and scaling.** Categorical variables are one-hot encoded, and numeric and ordinal variables are standardized, always inside the cross-validation pipeline.
+- **Leakage check.** Each employee appears once, so a random split cannot put the same person in both sets. All learned preprocessing is fitted on training folds only.
+
+## Machine learning approach
+
+**Data splitting and leakage control**
+
+- A stratified 75/25 split (random seed 407) gives 1,102 training and 368 test employees, with the same attrition rate in both.
+- Exploratory analysis, feature decisions, model selection and threshold selection use training rows only.
+- Scalers, encoders, engineered features and any resampling are fitted inside each cross-validation fold through pipelines, so no fold sees information from its validation rows.
+- The test set is used once, at the end, with a threshold fixed beforehand.
+
+**Models** Logistic regression is the main model because it is simple, fast, and gives odds ratios that HR can read (for example, overtime roughly quadruples the odds of leaving). 
+
+We compared it with an L1 (lasso) logistic regression, a decision tree, a random forest, gradient boosting and an SVM with an RBF kernel, which can capture interactions that logistic regression would miss. 
+
+Every alternative was tuned with a grid search scored by average precision on an inner 3-fold cross-validation (nested inside each outer training fold), so none is compared at untuned settings.
+
+**Cross-validation** We use stratified 5-fold cross-validation for fitting and some tuning. For comparing models and feature choices we repeat it five times (25 folds), because with only 178 training leavers a single 5-fold run is noisy. 
+
+Each change is compared with a reference on the same 25 folds, and we report the average PR-AUC difference and in how many folds the new model wins. The folds overlap, so win counts show how consistent a difference is and are not a significance test.
+
+**Feature selection and engineering** 
+
+We tested dropping noise columns, log-transforming skewed numeric columns, an engineered relative-pay feature (`IncomeVsLevel`, income divided by the median income of the employee's job level), and one-hot encoding the survey columns. Each change was kept only if it helped cross-validated PR-AUC.
+
+**Class imbalance** 
+
+Because only 16% of employees leave, we tested class weights, SMOTE, random oversampling and random undersampling inside the folds. The final logistic regression uses no class weights, which keeps its predicted probabilities close to the real attrition rate, and we handle the imbalance by choosing the decision threshold explicitly.
+
+**Decision threshold** 
+
+The default 0.50 cutoff performs poorly on imbalanced data (Leevy et al., 2023), and attrition studies that tuned the threshold landed below it (0.38 on this dataset in Özden, 2026, and 0.35 in Hess, 2025). We favor recall over precision, because a missed leaver costs a replacement (about 21% of annual salary at the median, Boushey and Glynn, 2012) while a false alarm costs a supportive check-in. 
+
+This is a judgment about costs, not a calculation, since those studies measure turnover cost in general and not the cost of our model's errors. The rule was set before the test run, on out-of-fold training predictions (each training row predicted by a model that never saw it), choose the highest threshold that keeps recall at or above 0.75. 
+
+The target matches the roughly three-quarters of leavers caught by the class-weighted models (135 and 138 of 178). This gave a threshold of 0.19.
+
+## Evaluation metrics
+
+Accuracy is misleading here. Predicting that nobody leaves is right 83.8% of the time. We instead report
+
+| Metric | What it captures | Why it matters here |
+|---|---|---|
+| Recall | Share of leavers the model flags | The main goal because missing a leaver is the costly error |
+| Precision | Share of flags that are real leavers | Limits wasted effort, low precision means many false alarms |
+| F1 score | Balance of precision and recall | A single summary at the chosen threshold |
+| PR-AUC (average precision) | Ranking quality across all thresholds, focused on the minority class | Our main metric for comparing models and feature choices |
+| ROC-AUC | Ability to rank leavers above stayers | Standard comparison, read together with PR-AUC |
+
+Test-set metrics come with 95% bootstrap confidence intervals (2,000 resamples of the 368 test employees. The model is not refit), because the test set contains only 59 leavers.
+
+# Implementation
+
+## Tools and environment
+
+| Item | Detail |
+|---|---|
+| Language | Python 3.13.1 |
+| Environment | Jupyter notebook, Positron, VSCode share, the report is written in Quarto |
+| Data handling and plots | pandas, NumPy, Matplotlib |
+| Modeling | scikit-learn: `Pipeline`, `ColumnTransformer`, `LogisticRegression`, `DecisionTreeClassifier`, `RandomForestClassifier`, `HistGradientBoostingClassifier`, `SVC`, `GridSearchCV`, stratified and repeated stratified cross-validation, `CalibratedClassifierCV` |
+| Class imbalance | imbalanced-learn (`SMOTE`, random over- and undersampling, and its `Pipeline`, which keeps resampling inside the folds) |
+| Collinearity | A generalized VIF function written for this project |
+
+: Tools and libraries. {#tbl-tools}
+
+## Machine learning pipeline
+
+**Data preprocessing.** The data has no missing values, so no imputation was needed. Inside a `ColumnTransformer`, categorical columns are one-hot encoded and numeric and ordinal columns are standardized. 
+
+We recode `NumCompaniesWorked` values of 0 to 1. Numeric columns whose training skewness is above 1 (`MonthlyIncome`, `NumCompaniesWorked`, `TotalWorkingYears`, `YearsAtCompany`, `YearsSinceLastPromotion`) are log-transformed with `log1p` and then standardized.
+
+`MonthlyIncome` and `YearsAtCompany` are later removed by the GVIF rule, so the transform mainly affects the other three. 
+
+Outliers are kept because the extreme values are plausible (for example 37 years of tenure).
+
+**Feature selection and engineering.**
+
+1. *Collinearity* We do a GVIF check, which sees overlap among several columns at once and treats all dummy columns of a categorical variable as one group. Because the raw GVIF grows with the number of dummy columns, we compare GVIF^(1/(2·df)) squared, which is on the same scale as an ordinary VIF. We removed the worst predictor, recomputed, and repeated until every value was at most 5: `MonthlyIncome` (19.2), `Department` (9.5) and `JobLevel` (6.7 once income was gone), leaving `YearsAtCompany` highest at 4.8.
+2. *Noise columns* `DailyRate`, `HourlyRate`, `MonthlyRate` and `PerformanceRating` were dropped as noise or redundant.
+3. *Engineered features* `IncomeVsLevel` keeps the pay signal that the GVIF check removed without the overlap with job level. The median income per level is learned from each training fold only.
+4. *Re-check* Because new and transformed columns can overlap with existing ones, the same GVIF rule was reapplied to the combined set. It removed `YearsAtCompany` (5.5).
+5. *Evidence* Each change was tested alone and then combined, and kept only if it helped cross-validated PR-AUC over the same 25 folds.
+
+![Generalized VIF of the 30 predictors (left) and after removing `MonthlyIncome`, `Department` and `JobLevel` (right), training data.](figures/fig_gvif.png){#fig-gvif width="100%"}
+
+**Per-employee explanations** We got feedback for scores with reasons.
+
+For logistic regression this is exact, and the log-odds of leaving is a sum of one term per predictor.
+
+For each employee we compute each predictor's contribution relative to the average training employee, summing the dummy columns of a categorical variable, and list the largest factors pushing the score up and down.
+
+## Reproducibility and code quality
+
+- **Pipelines** All preprocessing sits inside scikit-learn `Pipeline` objects, so nothing is fitted outside a fold. This prevents leakage and lets one object be reused for every model.
+- **Fixed seeds** One constant (`RANDOM_STATE = 407`) controls the train/test split, all cross-validation splits and the bootstrap, so reruns give the same numbers.
+- **Reusable functions** `make_model(...)` builds every variant from its options, and `compare(...)` scores models on the same folds, so comparisons are fair and rerunning is quick.
+- **Organization** The notebook is numbered by section, and each decision is written next to the code that makes it. 
+
+## Challenges and resolutions
+
+| Challenge | How we handled it |
+|---|---|
+| **Miscoded and unusual columns** (`NumCompaniesWorked` zeros, random-looking rate columns, a `PerformanceRating` fixed by `PercentSalaryHike`) | We checked them with consistency tests on training rows, recoded or dropped them, and tested each change by cross-validation instead of assuming it helps. |
+| **Collinearity** (income, job level, department and tenure overlap) | Generalized VIF with a threshold of 5, plus a relative-pay feature to keep the useful signal. |
+| **Class imbalance** (16% leave, and at the default 0.50 threshold recall was only 0.33) | We compared class weights, SMOTE, over- and undersampling, found they mostly move the cutoff, and chose the threshold from research and cost using out-of-fold predictions. |
+| **Leakage risk** | Split first, EDA on training rows only, all fitting inside folds, and a one-time test run. |
+| **Overfitting to our own choices** | Choosing the threshold on out-of-fold predictions is slightly optimistic. The test result was lower than the training estimate (recall 0.68 against 0.75), which we report. |
+| **Coding hurdles** | Keeping resampling inside the folds with the Pipelines, making things modular with functions as the amount of models we had to compare was large, and also organization. |
+
+: Challenges and how we handled them. {#tbl-challenges}
+
+# Results and Analysis
+
+## Exploratory findings
+
+Attrition is concentrated in particular groups (@fig-rates). In the training data, 31.7% of employees who work overtime left, against 10.2% of those who do not. Among employees with 3 or fewer years at the company 25.9% left, against 10.5% of the longest-tenure quarter. 
+
+Attrition was 26.5% among employees with the lowest environment satisfaction and 29.5% among those with the lowest job involvement, and Sales Representative had the highest rate of any job role.
+
+![Attrition rate by overtime, job satisfaction, work-life balance and job role (training data). The dashed line is the overall rate.](figures/fig-rates.png){#fig-rates width="100%"}
+
+The correlation heatmap (@fig-corr) shows which predictors overlap. The strongest pairs are `JobLevel` with `MonthlyIncome` (0.92), `YearsInCurrentRole` with `YearsAtCompany` (0.86), `YearsWithCurrManager` with `YearsAtCompany` (0.84) and `JobLevel` with `TotalWorkingYears` (0.74). This motivates the GVIF check in the Methodology and Implementation sections.
+
+![Spearman correlation among numeric and ordinal predictors (training data).](figures/fig-corr.png){#fig-corr width="70%"}
+
+## Model performance
+
+Our starting point was three models at default settings, then tuning C. All models below the baseline use 5-fold cross-validation on the training rows at the default 0.50 threshold (@tbl-baseline).
+
+| Model (5-fold CV, threshold 0.50) | PR-AUC | ROC-AUC | Precision | Recall | F1 |
+|---|---|---|---|---|---|
+| Majority baseline (always "stayed") | 0.162 | 0.500 | 0.00 | 0.00 | 0.00 |
+| Logistic regression, all 30 predictors, C = 1 | 0.630 | 0.841 | 0.39 | 0.75 | 0.51 |
+| Logistic regression, all 30 predictors, C = 0.1 | 0.646 | 0.845 | 0.40 | 0.76 | 0.52 |
+| Logistic regression, reduced (GVIF), C = 1 | 0.631 | 0.844 | 0.38 | 0.74 | 0.50 |
+| Logistic regression, reduced (GVIF), C = 0.1 | 0.641 | 0.846 | 0.40 | 0.78 | 0.53 |
+
+: Midpoint models, 5-fold cross-validation on the training rows. {#tbl-baseline}
+
+Both logistic regressions are far above the baseline, which scores 83.8% accuracy but catches no leavers. PR-AUC is about 4 times the 0.16 random level, and the models catch about three-quarters of leavers. Full and reduced are essentially tied, so removing the three overlapping predictors costs nothing in prediction and makes coefficients more stable. C = 0.01 was too strong (PR-AUC 0.606 and 0.599, real signal shrunk away), and above C = 1 nothing changed much, so tuning made only a small difference.
+
+At the 0.50 threshold the reduced model catches 138 of 178 training leavers and flags 204.
+
+The next section we move to improve our model.
+
+### Improving the midpoint model
+
+Each feature change below is compared with the reduced midpoint model on the same 25 folds (@tbl-features).
+
+| Change | PR-AUC | Difference vs reference | Wins (of 25) |
+|---|---|---|---|
+| Reduced midpoint model (reference) | 0.630 | n/a | n/a |
+| Drop noise columns | 0.637 | +0.007 | 18 |
+| Log-transform skewed columns | 0.640 | +0.010 | 18 |
+| Engineered features only | 0.628 | −0.002 | 12 |
+| **Combined (all three, GVIF re-checked)** | **0.645** | **+0.014** | **20** |
+| Combined, survey scores as categories instead of ordered numbers | 0.617 | −0.013 | 11 |
+
+: Feature changes, repeated 5-fold CV (25 folds), C = 0.1, class weights. {#tbl-features}
+
+Dropping noise columns and log-transforming each helped a little, the engineered features did not help alone, and the combination did best. Survey scores treated as categories scored worse, which supports keeping them as ordered numbers.
+
+We went with keeping the combined set. The engineered `IncomeVsLevel` is kept because it carries pay information and gives a clear explanation ("paid below peers at the same level").
+
+### Handling class imbalance
+
+Class weights, no handling, SMOTE and random oversampling all give the same ROC-AUC (0.848), so none makes the model better at separating leavers from stayers. 
+
+They only shift where the 0.50 cutoff lands. With class weights, recall at 0.50 is 0.76 and precision 0.41. With no handling, recall is 0.33 and precision 0.84. 
+
+SMOTE scored slightly lower on PR-AUC than class weights (0.638 against 0.645, 12 of 25 wins) and random oversampling was the same. 
+
+Undersampling hurt (0.603, 1 of 25 wins) because it discards about three-quarters of the stayers. 
+
+No handling had the best PR-AUC (0.656, 17 of 25 wins against class weights). So handling imbalance is essentially moving the threshold, and we trained without class weights to keep predicted probabilities near the real attrition rate and chose the threshold explicitly.
+
+### Comparing model types
+
+| Model (repeated 5-fold CV, 25 folds, all tuned) | PR-AUC | ROC-AUC | Recall | Precision | Difference vs reference | Wins (of 25) |
+|---|---|---|---|---|---|---|
+| Logistic regression (reference, class weights) | 0.645 ± 0.052 | 0.848 | 0.76 | 0.41 | n/a | n/a |
+| Logistic regression, L1 (lasso) | 0.629 ± 0.049 | 0.845 | 0.74 | 0.41 | −0.016 | 10 |
+| SVM, RBF kernel | 0.649 ± 0.053 | 0.849 | 0.73 | 0.43 | +0.004 | 16 |
+| Gradient boosting | 0.562 ± 0.068 | 0.810 | 0.63 | 0.46 | −0.083 | 2 |
+| Random forest | 0.539 ± 0.068 | 0.808 | 0.48 | 0.55 | −0.106 | 0 |
+| Decision tree | 0.346 ± 0.045 | 0.713 | 0.63 | 0.30 | −0.299 | 0 |
+
+: Model types on the combined feature set (recall and precision at threshold 0.50). {#tbl-models}
+
+The tuned SVM ties logistic regression (+0.004 PR-AUC, 16 of 25 folds, the same ROC-AUC). The tree-based models lose clearly. A single tree gives only a few distinct risk levels, which is why its ROC-AUC (0.713) is so low, and with about 180 training leavers the forests and boosting have too little data to learn anything the linear model misses. Tuning did not change the picture, because every alternative was tuned on an inner cross-validation, so the gaps are not caused by bad settings. Lasso did not help either, so we kept the default L2 penalty. We keep logistic regression because it matches the best flexible model and splits each score into per-factor reasons, which an RBF SVM cannot.
+
+### Final model
+
+Because the feature set changed, C was re-tuned on the combined set. The best value was 0.1 both with class weights (5-fold PR-AUC 0.660) and without (0.675). @tbl-final compares the final models with the midpoint models on the same 25 folds.
+
+| Model (repeated 5-fold CV, 25 folds) | PR-AUC | ROC-AUC | Wins vs midpoint full (of 25) |
+|---|---|---|---|
+| Majority baseline | 0.162 ± 0.002 | 0.500 | 0 |
+| Midpoint: full (C = 0.1) | 0.628 ± 0.055 | 0.841 | n/a |
+| Midpoint: reduced (C = 0.1) | 0.630 ± 0.053 | 0.842 | 15 |
+| Final: combined features, class weights (C = 0.1) | 0.645 ± 0.052 | 0.848 | 20 |
+| **Final: combined features, no class weights (C = 0.1)** | **0.656 ± 0.056** | **0.848** | **22** |
+
+: Final model compared with midpoint models. {#tbl-final}
+
+The final model is logistic regression on the combined feature set, without class weights, with C = 0.1. 
+
+## Decision threshold
+
+On out-of-fold training predictions, the sweep shows the trade-off (@tbl-sweep, @fig-threshold).
+
+| Threshold | Flagged (of 1,102) | Leavers caught (of 178) | False alarms | Recall | Precision | F1 |
+|---|---|---|---|---|---|---|
+| 0.50 | 76 | 64 | 12 | 0.36 | 0.84 | 0.50 |
+| 0.40 | 113 | 83 | 30 | 0.47 | 0.73 | 0.57 |
+| 0.38 | 119 | 86 | 33 | 0.48 | 0.72 | 0.58 |
+| 0.35 | 141 | 95 | 46 | 0.53 | 0.67 | 0.60 |
+| 0.30 | 183 | 112 | 71 | 0.63 | 0.61 | 0.62 |
+| 0.25 | 232 | 124 | 108 | 0.70 | 0.53 | 0.60 |
+| 0.20 | 301 | 132 | 169 | 0.74 | 0.44 | 0.55 |
+| **0.19 (chosen)** | **317** | **134** | **183** | **0.75** | **0.42** | **0.54** |
+| 0.15 | 402 | 144 | 258 | 0.81 | 0.36 | 0.50 |
+
+: Threshold sweep on out-of-fold training predictions. {#tbl-sweep}
+
+![Recall, precision and F1 across thresholds on out-of-fold training predictions, with the default 0.50, the published range (0.35 to 0.38) and the chosen 0.19 marked.](figures/fig-thresh.png){#fig-threshold width="80%"}
+
+The chosen value is the highest threshold that keeps recall at or above 0.75. It flags 317 employees, about 1.4 false alarms per leaver caught. It is lower than the 0.35 to 0.38 reported in published attrition studies, which is expected: those studies used models whose probabilities are pushed upward by class weighting or resampling, while ours are not. At 0.35 our model would catch only 95 of 178 leavers. At 0.50 recall is 0.36 in this table, where the predictions of all folds are pooled, and 0.33 in the model comparisons, where it is the average of the per-fold values.
+
+The threshold flags about 29% of employees, so if HR cannot follow up with that many, a higher threshold would flag fewer people but also miss more leavers.
+
+## Calibration
+
+A model can rank employees well and still give probabilities that are too high or too low. The probabilities are informative (Brier score 0.090 against 0.135 for always predicting the 16% base rate) and the ordering is right (@tbl-bands, @fig-calibration): the share who actually left rises from 3.6% in the lowest risk band to 55.7% in the highest, and the top fifth of employees holds about 69% of the leavers (123 of 178).
+
+| Risk band (out-of-fold) | Employees | Predicted | Actual |
+|---|---|---|---|
+| Lowest | 221 | 0.018 | 0.036 |
+| Low | 220 | 0.050 | 0.036 |
+| Middle | 220 | 0.100 | 0.064 |
+| High | 220 | 0.187 | 0.114 |
+| Highest | 221 | 0.451 | 0.557 |
+
+: Five equal-sized risk bands, predicted against actual share who left. {#tbl-bands}
+
+![Calibration curve on out-of-fold training predictions (8 equal-sized bins). The dotted diagonal is perfect calibration.](figures/fig_cali.png){#fig-calibration width="55%"}
+
+The probabilities are not exact rates, though. The two bands below the highest are overstated (predicted 10% and 19%, actual 6% and 11%), and the highest band is understated (predicted 45%, actual 56%). We tested two standard recalibration methods inside cross-validation (@tbl-recal).
+
+| Method | Brier | Log loss | PR-AUC | Top band predicted | Top band actual |
+|---|---|---|---|---|---|
+| Uncalibrated (final model) | 0.090 | 0.312 | 0.665 | 0.451 | 0.557 |
+| Platt scaling | 0.089 | 0.311 | 0.660 | 0.476 | 0.543 |
+| Isotonic regression | 0.087 | 0.360 | 0.656 | 0.544 | 0.543 |
+
+: Recalibration methods compared on out-of-fold training predictions. {#tbl-recal}
+
+Neither clearly helped, Platt scaling barely changes anything. Isotonic regression fixes the top band and lowers the Brier score to 0.087, but it worsens the log loss (0.312 to 0.360) and slightly lowers PR-AUC, because with about 180 leavers it produces overconfident, step-shaped probabilities. 
+
+We kept the uncalibrated model, so the threshold stood. 
+
+When communicating, scores are best described as risk levels, such as "higher than most colleagues", rather than precise percentages, especially in the middle range.
+
+## Subgroup error audit
+
+This audit is a finding, not a pass/fail test. We did not use it to approve, reject or change the final model, and whether to act on any gap is a decision for the organization.
+
+| Group | Employees | Leavers | Recall | False-positive rate | Recall without the three inputs | False-positive rate without |
+|---|---|---|---|---|---|---|
+| Female | 428 | 59 | 0.78 | 0.16 | 0.80 | 0.24 |
+| Male | 674 | 119 | 0.74 | 0.22 | 0.74 | 0.20 |
+| Under 30 | 239 | 66 | 0.86 | 0.35 | 0.86 | 0.34 |
+| 30 to 39 | 457 | 66 | 0.77 | 0.20 | 0.74 | 0.20 |
+| 40 to 49 | 274 | 30 | 0.63 | 0.14 | 0.63 | 0.17 |
+| 50 and over | 132 | 16 | 0.44 | 0.07 | 0.62 | 0.17 |
+| Single | 347 | 94 | 0.87 | 0.36 | 0.83 | 0.30 |
+| Divorced | 251 | 23 | 0.78 | 0.11 | 0.78 | 0.14 |
+| Married | 504 | 61 | 0.56 | 0.15 | 0.64 | 0.21 |
+
+: Recall and false-positive rate by subgroup at threshold 0.19, out-of-fold training predictions, with and without gender, age and marital status as model inputs. {#tbl-audit}
+
+Gender has a small gap with recall 0.78 for women and 0.74 for men, false-positive rate 0.16 against 0.22. Age has a large gap where recall falls from 0.86 (under 30) to 0.63 (40 to 49) and 0.44 (50 and over, only 16 leavers, 7 caught). Under-30 employees who stay are flagged much more often (false-positive rate 0.35 against 0.07 for 50 and over). Marital status shows recall is 0.87 for single and 0.56 for married employees. Single employees who stay are flagged 36% of the time, against 11% for divorced employees.
+
+These groups are small, so the exact numbers are uncertain. We report them as findings.
+
+## Test-set results
+
+On the held-out test set, the final model at the threshold of 0.19 gives (@tbl-test, @fig-test-cm):
+
+| Metric | Training estimate | Test set (95% interval) |
+|---|---|---|
+| Recall | 0.75 | 0.68 (0.56 to 0.80) |
+| Precision | 0.42 | 0.36 (0.27 to 0.45) |
+| F1 | 0.54 | 0.47 (0.37 to 0.56) |
+| PR-AUC | 0.656 | 0.579 |
+| ROC-AUC | 0.848 | 0.794 |
+| Brier score | 0.090 | 0.100 |
+
+: Training estimate (out-of-fold for recall, precision, F1 and Brier; repeated cross-validation for PR-AUC and ROC-AUC) and test-set results. {#tbl-test}
+
+![Confusion matrix on the 368 held-out test employees at threshold 0.19.](figures/fig-test-confu.png){#fig-test-cm width="50%"}
+
+The model flagged 111 of 368 employees and caught 40 of 59 leavers, with 19 missed and 71 false alarms, about 1.8 false alarms for every leaver caught. The test result is lower than the training estimate on every metric, and the test recall of 0.68 misses our 0.75 target, although the interval (0.56 to 0.80) includes 0.75. Two things contribute  to thischoosing the threshold on the same out-of-fold predictions it is scored on is slightly optimistic, and the test set has only 59 leavers, so one or two employees move recall by several points.
+
+## What drives attrition
+
+The coefficients below are from the final model (@fig-coef).
+
+Numeric and ordinal predictors are standardized (the skewed ones after a log transform), so a coefficient is the change in log-odds of leaving per one standard deviation, and an odds ratio is e raised to the coefficient. Categorical rows are relative to the omitted baseline category. These are associations, holding the other predictors fixed, not causes.
+
+![The 15 largest coefficients of the final model, with the range across the five cross-validation fold models. Red = associated with higher attrition, blue = lower.](figures/fig_coef.png){#fig-coef width="85%"}
+
+| Predictor | Coefficient | Odds ratio |
+|---|---|---|
+| OverTime = Yes | 1.41 | 4.11 |
+| TotalWorkingYears (per SD) | −0.61 | 0.55 |
+| BusinessTravel = Non-Travel | −0.47 | 0.62 |
+| MaritalStatus = Single | 0.47 | 1.60 |
+| BusinessTravel = Travel Frequently | 0.47 | 1.59 |
+| EnvironmentSatisfaction (per SD) | −0.45 | 0.64 |
+| NumCompaniesWorked (per SD) | 0.44 | 1.55 |
+| JobRole = Healthcare Representative | −0.38 | 0.69 |
+| JobSatisfaction (per SD) | −0.35 | 0.71 |
+| Gender = Male | 0.34 | 1.40 |
+| JobRole = Sales Representative | 0.33 | 1.39 |
+| JobInvolvement (per SD) | −0.32 | 0.73 |
+| DistanceFromHome (per SD) | 0.32 | 1.38 |
+| MaritalStatus = Divorced | −0.31 | 0.74 |
+| YearsSinceLastPromotion (per SD) | 0.30 | 1.34 |
+
+: The fifteen largest coefficients of the final model. {#tbl-coef}
+
+- Overtime is by far the strongest factor. About 4.1 times the odds of leaving
+- Higher attrition goes with frequent business travel, being single, more previous employers, the Sales Representative role, a longer commute, a longer time since the last promotion, and being male. Gender and marital status are sensitive attributes, so we show these as associations in this dataset and do not recommend acting on them.
+- Lower attrition goes with more total working years, no business travel, higher environment satisfaction, job satisfaction and job involvement, the Healthcare Representative role, and being divorced rather than married.
+
+## Expected and surprising
+
+We were surprised that a well-prepared logistic regression matched or beat every more complex model.
+
+Overtime and early tenure being the top factors matches common expectations. Performance is moderate rather than strong (precision 0.36 on the test set), which is what we would expect from a small, synthetic dataset with few leavers and a single snapshot of each employee.
+
+# Discussion and Future Work
+
+## Strengths of our approach
+
+The final model is interpretable and simple as it is a regularized logistic regression whose score splits exactly into per-factor contributions, and it matched every more flexible model. We were very concious of leakage and split first, explored and tuned on training rows only, fitted every transformer inside the folds, and used the test set once. We utilized repeated cross-validation (25 folds) and fold-by-fold comparison on the same splits make differences between models and feature choices more trustworthy than a single run. The threshold was chosen from published work and the cost of turnover, with a rule fixed before the test run, and we report where it falls short. We report the test result being lower than the training estimate, the calibration gaps and the subgroup gaps, with counts, instead of only the favorable numbers.
+
+## Limitations
+
+- **Synthetic data from one fictional company** Only 237 employees left (178 in training, 59 in test).
+- **A single snapshot with no dates** We cannot confirm every field was recorded before the employee left, so some may partly reflect the decision to leave, and the prediction window is an assumption.
+- **Associations not causes** The coefficients and per-employee explanations describe patterns in this data. They do not show that changing a factor, such as overtime, would change who leaves.
+- **The test result is lower than the training estimate** Recall was 0.68 on the test set against 0.75 in training, and PR-AUC fell from 0.656 to 0.579. Part of the gap is chance (only 59 test leavers) and part is that the threshold was chosen on the same out-of-fold predictions it is scored on. Choosing it inside nested cross-validation would give a less optimistic estimate.
+- **Calibration** The probabilities rank employees well but are not exact rates: the middle risk bands are overstated and the highest band is understated.
+- **Uneven errors across groups** The model misses more leavers among older and married employees and flags young and single employees who stay more often.
+- **Tied to this population's attrition rate** The probabilities and the 0.19 threshold are validated at this dataset's 16% attrition rate. A real deployment would recheck calibration and the threshold periodically, and re-choose the threshold on recent data when the rate shifts. 
+- **The cost argument for favoring recall is a judgment** It rests on general turnover-cost studies, not on this company's real costs of a departure or a support program.
+- **Limited experimentation** The tuning grids were small and we used one train/test split.
+
+## Ideas for improvement
+
+- Choose the threshold inside nested cross-validation so the training estimate is not as optimistic.
+- Test interaction terms, such as overtime by tenure, and the tied SVM more closely, with larger tuning grids.
+
+# Conclusion
+
+A regularized logistic regression on prepared features (collinearity reduction, noise columns dropped, log transforms, relative pay) was best or tied for best, with cross-validated PR-AUC 0.656 and ROC-AUC 0.848, ahead of the decision tree, random forest and gradient boosting and tied with the tuned SVM. Careful preparation mattered more than model complexity. Class weights, SMOTE and oversampling mostly shifted the cutoff without improving ranking, so we trained without them and chose the threshold (0.19) from published work and the cost of turnover. On 368 held-out employees the model caught 40 of 59 leavers (recall 0.68, precision 0.36, F1 0.47. PR-AUC 0.579, ROC-AUC 0.794). That is lower than the training estimate and below our 0.75 recall target, with wide intervals because only 59 employees left. Overtime is by far the strongest factor, followed by role, being single, frequent travel and fewer years of experience. Satisfaction, involvement, and seniority go with staying.
+
+The model misses more leavers among older and married employees and flags young and single employees who stay more often. Removing those attributes as inputs narrows but does not close the gaps.
+
+We explored which workforce factors go with attrition and built a classifier that ranks employees by risk, with the full chain of choices documented. We document what was tested, what was kept, what failed and how it performed on data it had never seen. Our role is to present these findings and their limits. Whether and how the scores are used, and whether to act on the subgroup gaps, is a decision for the organization. What is most important is that our model must never be used to discipline, rank or terminate an individual. The analysis also lists the data an organization would need to collect to answer these questions with more confidence.
+
+Building the full pipeline taught us why it's important to split before exploration, as we relied a lot on the exploratory data analysis for where we went with the project, and had that contained any leakage, we would have been in a bad spot. It was also important that we used exploratory analysis for our decision making, along with research, to actually support our choices. The biggest lesson was that handling class imbalance can be a threshold choice rather than a modeling problem, and that a simpler model can match a complex one. I think next time we would try and explore the threshold/model problem a bit deeper, and maybe explore some new models.
+
+# References
+
+Bahn, K., & Sanchez Cumming, C. (2020, December 21). *Improving U.S. labor standards and the quality of jobs to reduce the costs of employee turnover to U.S. companies*. Washington Center for Equitable Growth. https://equitablegrowth.org/improving-u-s-labor-standards-and-the-quality-of-jobs-to-reduce-the-costs-of-employee-turnover-to-u-s-companies/
+
+Boushey, H., & Glynn, S. J. (2012). *There are significant business costs to replacing employees*. Center for American Progress. https://www.americanprogress.org/article/there-are-significant-business-costs-to-replacing-employees/
+
+Hess, R. A. (2025). *A comparison of modern machine learning methods for applied attrition modeling* [Doctoral dissertation, University of Georgia]. https://openscholar.uga.edu/record/26905
+
+James, G., Witten, D., Hastie, T., & Tibshirani, R. (2021). *An introduction to statistical learning: With applications in R* (2nd ed.). Springer.
+
+Kaggle. (n.d.). *IBM HR Analytics Employee Attrition & Performance* [Data set]. Uploaded by pavansubhasht. https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset
+
+Leevy, J. L., Johnson, J. M., Hancock, J., & Khoshgoftaar, T. M. (2023). Threshold optimization and random undersampling for imbalanced credit card data. *Journal of Big Data, 10*, Article 58. https://doi.org/10.1186/s40537-023-00738-z
+
+Özden, C. (2026). Improving minority-class detection in employee attrition with ensemble learning and SHAP-based explanations. *OPUS Journal of Society Research, 23*, Article e1837461. https://doi.org/10.26466/opusjsr.1837461
+
+# Interaction with AI Tools
+
+## Overview of AI tool usage
+
+We used Claude (Anthropic's AI assistant) as a working partner on this project. It helped with:
+
+- revising (from our first drafts) and organizing the report and presentation
+- helped us to better summarize research on thresholds
+- writing and revising notebook code, especially plots
+- explaining concepts we were unsure about, such as data leakage and what counts as validation
+
+The modeling decisions and the final model were ours, all of our code was run by us on the real data, and all reported numbers come from our own runs.
+
+## Prompt engineering journey
+
+**Prompts that worked well**
+
+- *Asking for real, citable evidence* "Can you assist us in researching thresholds people usually use for this kind of employee attrition work? Here are some resources I found *list of reasons why one thinks theyre useful*, review and let me know what you think." Stating the purpose, providing context, and demanding a review allowed conversation and checking to happen between ourself and the agent.
+- *Asking for an argument, then testing it* we asked for a paragraph defending recall over precision, then questioned it ("is that leakage?", "should class imbalance really justify the threshold?"). This separated what the evidence supports (imbalance justifies moving off 0.50, while the cost of turnover justifies favoring recall) from what is a judgment.
+- *Sending first drafts of report paragraaphs* pasting our first drafts of sections of the report while writing it helps us with clarity and organization of our writing.
+
+**How our prompts changed.** Early prompts were quite small and limited with our scope. Things like "we are using a kaggle ibm dataset, *our problem statement*, here is what we've explored, what are some other ways of running EDA on this?" but still detailed, as we continued though, questions required more context, which led to lengthier prompts with more specific demands.
+
+## Benefits
+
+- Faster setup of report structure, slide plan and notebook sections, which left more time for understanding and interpreting results, as well as research.
+- Explanations on request, at the point where we were confused (things such as potential leakage, code checks, and more).
+
+## Limitations
+
+- It could not run our real data. Code was tested on stand-in data and then run by us, so variable names and output formats sometimes needed fixing.
+- It sometimes got facts wrong or imprecise and needed checking. For example, a first summary of the Equitable Growth turnover-cost range was wrong; on re-checking the source, the correct figures are an average of about 40% and a median of 23.5%. We now verify every number and citation against its source.
+- It's access is restricted on some sites, such as Kaggle, which it could not access.
+- Its choices should always be questioned, such as the revising of a slide that implied use of test information, or its initial idea that we should leave our random forest and SVM untuned.
+
+## Reflection on ethical use
+
+To use AI ethically, it was most optimal to always lay out a roadmap for what we were going to do. Attempts would first be made on our own, with pseudo-code, for more complex chunks, and also first drafts of interpretations, which were then pasted into the AI with notes on where to focus to revise and benefit us the most. We relied on it more than expected for structural purposes, such as structuring our report and our notebook, as well as making sure our code was well formatted and readable. Learning was not something that could be skipped out on, even if we wanted to, because we needed to not only present our project, but in order to actually write our interpretations down we needed a deeper understanding of what was going on. This is a large project and not one that can be finished with a surface level understanding, AI helped us by answering some of our deeper questions, giving us more confidence to attempt new things, and automating redundant revision tasks.
+
+# Individual Contributions
+
+These were our main focuses, but each member also helped with others parts and correcting.
+
+| Team member | Role | Contributions |
+|---|---|---|
+| Rohit Binoy | Data quality, EDA, research, sourcing | data-quality checks, attrition-rate analysis, GVIF check |
+| Raner Chow | Modeling | baseline and tuned models, feature experiments, model comparison |
+| Audrey Saidel | evaluation and ethics | calibration, subgroup audit, test evaluation, writing |
+
+: Individual contributions. {#tbl-contrib}
+
+# Appendix - Data dictionary {.appendix}
+
+Kaggle does not publish a full data dictionary. The rating codes below (Education, the satisfaction and involvement ratings, PerformanceRating and WorkLifeBalance) are from the "About Dataset" text on the Kaggle page. 
+
+The other descriptions were written by our team from the column names and the data, and units that the dataset does not document are marked as such.
+
+| Field | Description |
+|---|---|
+| `Attrition` | Target. Yes = the employee left. |
+| `Age` | Age in years. |
+| `BusinessTravel` | Non-Travel, Travel Rarely or Travel Frequently. |
+| `DailyRate`, `HourlyRate`, `MonthlyRate` | Pay-rate columns (units not documented). They behave like noise in this data. |
+| `Department` | Human Resources, Research & Development or Sales. |
+| `DistanceFromHome` | Distance from home to work (units not documented). |
+| `Education` | 1 Below College, 2 College, 3 Bachelor, 4 Master, 5 Doctor. |
+| `EducationField` | Field of study (six categories). |
+| `EmployeeCount`, `Over18`, `StandardHours` | Constant columns, dropped. |
+| `EmployeeNumber` | Employee identifier, dropped. |
+| `EnvironmentSatisfaction` | 1 Low, 2 Medium, 3 High, 4 Very High. |
+| `Gender` | Female or Male. A sensitive attribute: it is a model input in the final model, it is audited, and it is removed in the sensitivity refit. |
+| `JobInvolvement` | 1 Low, 2 Medium, 3 High, 4 Very High. |
+| `JobLevel` | Job level, 1 to 5. |
+| `JobRole` | Nine job roles. |
+| `JobSatisfaction` | 1 Low, 2 Medium, 3 High, 4 Very High. |
+| `MaritalStatus` | Single, Married or Divorced. |
+| `MonthlyIncome` | Monthly income (units not documented). |
+| `NumCompaniesWorked` | Number of companies worked at before this one (the 0 code is recoded to 1). |
+| `OverTime` | Whether the employee works overtime (Yes/No). |
+| `PercentSalaryHike` | Percentage salary increase at the last raise. |
+| `PerformanceRating` | 1 Low, 2 Good, 3 Excellent, 4 Outstanding; only 3 and 4 occur. |
+| `RelationshipSatisfaction` | 1 Low, 2 Medium, 3 High, 4 Very High. |
+| `StockOptionLevel` | Stock option level, 0 to 3. |
+| `TotalWorkingYears` | Total years of work experience. |
+| `TrainingTimesLastYear` | Number of training sessions last year. |
+| `WorkLifeBalance` | 1 Bad, 2 Good, 3 Better, 4 Best. |
+| `YearsAtCompany` | Years at the company. |
+| `YearsInCurrentRole` | Years in the current role. |
+| `YearsSinceLastPromotion` | Years since the last promotion. |
+| `YearsWithCurrManager` | Years with the current manager. |
+
+: Data dictionary. {#tbl-dictionary}
