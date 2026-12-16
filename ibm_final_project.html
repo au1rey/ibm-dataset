@@ -1,0 +1,2152 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Audrey Saidel, Rohit Binoy, Raner Chow">
+<meta name="dcterms.date" content="2026-10-31">
+<meta name="description" content="Synthetic data on IBM employee retention from Kaggle">
+
+<title>IBM Employee Retention Analysis</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="ibm_final_project_files/libs/clipboard/clipboard.min.js"></script>
+<script src="ibm_final_project_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="ibm_final_project_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="ibm_final_project_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="ibm_final_project_files/libs/quarto-html/popper.min.js"></script>
+<script src="ibm_final_project_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="ibm_final_project_files/libs/quarto-html/anchor.min.js"></script>
+<link href="ibm_final_project_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="ibm_final_project_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="ibm_final_project_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="ibm_final_project_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="ibm_final_project_files/libs/bootstrap/bootstrap-184f480168ed7619976c522d1966aab7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<style>
+
+      .quarto-title-block .quarto-title-banner {
+        background: #041f6d;
+      }
+</style>
+
+
+<link rel="stylesheet" href="styles.scss">
+</head>
+
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-body">
+      <h1 class="title">IBM Employee Retention Analysis</h1>
+                  <div>
+        <div class="description">
+          Synthetic data on IBM employee retention from Kaggle
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  <div class="quarto-title-meta-author">
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-heading">Affiliation</div>
+    
+      <div class="quarto-title-meta-contents">
+      <p class="author">Audrey Saidel, Rohit Binoy, Raner Chow </p>
+    </div>
+    <div class="quarto-title-meta-contents">
+          <p class="affiliation">
+              Southern New Hampshire University
+            </p>
+        </div>
+    </div>
+
+  <div class="quarto-title-meta">
+
+        
+      <div>
+      <div class="quarto-title-meta-heading">Published</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date">October 31, 2026</p>
+      </div>
+    </div>
+    
+      <div>
+      <div class="quarto-title-meta-heading">Modified</div>
+      <div class="quarto-title-meta-contents">
+        <p class="date-modified">November 6, 2026</p>
+      </div>
+    </div>
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#executive-summary" id="toc-executive-summary" class="nav-link active" data-scroll-target="#executive-summary">Executive Summary</a></li>
+  <li><a href="#introduction" id="toc-introduction" class="nav-link" data-scroll-target="#introduction">Introduction</a>
+  <ul class="collapse">
+  <li><a href="#problem-statement" id="toc-problem-statement" class="nav-link" data-scroll-target="#problem-statement">Problem statement</a></li>
+  <li><a href="#background" id="toc-background" class="nav-link" data-scroll-target="#background">Background</a></li>
+  <li><a href="#why-it-matters" id="toc-why-it-matters" class="nav-link" data-scroll-target="#why-it-matters">Why it matters</a></li>
+  <li><a href="#overview-of-our-approach" id="toc-overview-of-our-approach" class="nav-link" data-scroll-target="#overview-of-our-approach">Overview of our approach</a></li>
+  </ul></li>
+  <li><a href="#methodology" id="toc-methodology" class="nav-link" data-scroll-target="#methodology">Methodology</a>
+  <ul class="collapse">
+  <li><a href="#dataset-description" id="toc-dataset-description" class="nav-link" data-scroll-target="#dataset-description">Dataset description</a></li>
+  <li><a href="#machine-learning-approach" id="toc-machine-learning-approach" class="nav-link" data-scroll-target="#machine-learning-approach">Machine learning approach</a></li>
+  <li><a href="#evaluation-metrics" id="toc-evaluation-metrics" class="nav-link" data-scroll-target="#evaluation-metrics">Evaluation metrics</a></li>
+  </ul></li>
+  <li><a href="#implementation" id="toc-implementation" class="nav-link" data-scroll-target="#implementation">Implementation</a>
+  <ul class="collapse">
+  <li><a href="#tools-and-environment" id="toc-tools-and-environment" class="nav-link" data-scroll-target="#tools-and-environment">Tools and environment</a></li>
+  <li><a href="#machine-learning-pipeline" id="toc-machine-learning-pipeline" class="nav-link" data-scroll-target="#machine-learning-pipeline">Machine learning pipeline</a></li>
+  <li><a href="#reproducibility-and-code-quality" id="toc-reproducibility-and-code-quality" class="nav-link" data-scroll-target="#reproducibility-and-code-quality">Reproducibility and code quality</a></li>
+  <li><a href="#challenges-and-resolutions" id="toc-challenges-and-resolutions" class="nav-link" data-scroll-target="#challenges-and-resolutions">Challenges and resolutions</a></li>
+  </ul></li>
+  <li><a href="#results-and-analysis" id="toc-results-and-analysis" class="nav-link" data-scroll-target="#results-and-analysis">Results and Analysis</a>
+  <ul class="collapse">
+  <li><a href="#exploratory-findings" id="toc-exploratory-findings" class="nav-link" data-scroll-target="#exploratory-findings">Exploratory findings</a></li>
+  <li><a href="#model-performance" id="toc-model-performance" class="nav-link" data-scroll-target="#model-performance">Model performance</a>
+  <ul class="collapse">
+  <li><a href="#improving-the-midpoint-model" id="toc-improving-the-midpoint-model" class="nav-link" data-scroll-target="#improving-the-midpoint-model">Improving the midpoint model</a></li>
+  <li><a href="#handling-class-imbalance" id="toc-handling-class-imbalance" class="nav-link" data-scroll-target="#handling-class-imbalance">Handling class imbalance</a></li>
+  <li><a href="#comparing-model-types" id="toc-comparing-model-types" class="nav-link" data-scroll-target="#comparing-model-types">Comparing model types</a></li>
+  <li><a href="#final-model" id="toc-final-model" class="nav-link" data-scroll-target="#final-model">Final model</a></li>
+  </ul></li>
+  <li><a href="#decision-threshold" id="toc-decision-threshold" class="nav-link" data-scroll-target="#decision-threshold">Decision threshold</a></li>
+  <li><a href="#calibration" id="toc-calibration" class="nav-link" data-scroll-target="#calibration">Calibration</a></li>
+  <li><a href="#subgroup-error-audit" id="toc-subgroup-error-audit" class="nav-link" data-scroll-target="#subgroup-error-audit">Subgroup error audit</a></li>
+  <li><a href="#test-set-results" id="toc-test-set-results" class="nav-link" data-scroll-target="#test-set-results">Test-set results</a></li>
+  <li><a href="#what-drives-attrition" id="toc-what-drives-attrition" class="nav-link" data-scroll-target="#what-drives-attrition">What drives attrition</a></li>
+  <li><a href="#expected-and-surprising" id="toc-expected-and-surprising" class="nav-link" data-scroll-target="#expected-and-surprising">Expected and surprising</a></li>
+  </ul></li>
+  <li><a href="#discussion-and-future-work" id="toc-discussion-and-future-work" class="nav-link" data-scroll-target="#discussion-and-future-work">Discussion and Future Work</a>
+  <ul class="collapse">
+  <li><a href="#strengths-of-our-approach" id="toc-strengths-of-our-approach" class="nav-link" data-scroll-target="#strengths-of-our-approach">Strengths of our approach</a></li>
+  <li><a href="#limitations" id="toc-limitations" class="nav-link" data-scroll-target="#limitations">Limitations</a></li>
+  <li><a href="#ideas-for-improvement" id="toc-ideas-for-improvement" class="nav-link" data-scroll-target="#ideas-for-improvement">Ideas for improvement</a></li>
+  </ul></li>
+  <li><a href="#conclusion" id="toc-conclusion" class="nav-link" data-scroll-target="#conclusion">Conclusion</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  <li><a href="#interaction-with-ai-tools" id="toc-interaction-with-ai-tools" class="nav-link" data-scroll-target="#interaction-with-ai-tools">Interaction with AI Tools</a>
+  <ul class="collapse">
+  <li><a href="#overview-of-ai-tool-usage" id="toc-overview-of-ai-tool-usage" class="nav-link" data-scroll-target="#overview-of-ai-tool-usage">Overview of AI tool usage</a></li>
+  <li><a href="#prompt-engineering-journey" id="toc-prompt-engineering-journey" class="nav-link" data-scroll-target="#prompt-engineering-journey">Prompt engineering journey</a></li>
+  <li><a href="#benefits" id="toc-benefits" class="nav-link" data-scroll-target="#benefits">Benefits</a></li>
+  <li><a href="#limitations-1" id="toc-limitations-1" class="nav-link" data-scroll-target="#limitations-1">Limitations</a></li>
+  <li><a href="#reflection-on-ethical-use" id="toc-reflection-on-ethical-use" class="nav-link" data-scroll-target="#reflection-on-ethical-use">Reflection on ethical use</a></li>
+  </ul></li>
+  <li><a href="#individual-contributions" id="toc-individual-contributions" class="nav-link" data-scroll-target="#individual-contributions">Individual Contributions</a></li>
+  
+  </ul>
+</nav>
+</div>
+<main class="content quarto-banner-title-block" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+<section id="executive-summary" class="level1">
+<h1>Executive Summary</h1>
+<p><strong>Question</strong> Which workforce factors are associated with employee attrition, and how well can a classification model flag employees at elevated risk of leaving? We studied the synthetic IBM HR Analytics Employee Attrition dataset (1,470 employees, 35 fields, about 16% leavers).</p>
+<p><strong>Approach</strong> We split off 368 employees (25%) as a test set and did all exploration, feature decisions, model selection and threshold selection on the other 1,102. We checked data quality, removed overlapping predictors with a generalized variance inflation factor (GVIF) rule, tested feature changes and imbalance handling by repeated cross-validation, and compared logistic regression with a decision tree, random forest, gradient boosting and an SVM. We then chose a decision threshold from published attrition research and the cost of turnover, checked calibration and subgroup errors, and ran the test set once.</p>
+<p><strong>Main results</strong></p>
+<ul>
+<li>A regularized logistic regression on prepared features matched or beat every alternative. Cross-validated PR-AUC 0.656 and ROC-AUC 0.848, up from 0.628 and 0.841 from our starting model.</li>
+<li>Handling the class imbalance turned out to be a threshold choice. Class weights, SMOTE and oversampling did not improve the ranking of employees, so we trained without them and chose the threshold (0.19) explicitly.</li>
+<li>On the 368 held-out employees the model caught 40 of 59 leavers (recall 0.68, 95% interval 0.56 to 0.80) with precision 0.36 (1.8 false alarms per leaver caught). That is below our 0.75 recall target and below the training estimate, and we report it as it is.</li>
+<li>Overtime is by far the strongest factor (about 4.1 times the odds of leaving). Sales Representative roles, being single, frequent travel and more previous employers go with higher attrition. These are associations, not causes.</li>
+<li>The model’s errors are uneven, as it misses more leavers among older and married employees and flags young and single employees who stay more often.</li>
+</ul>
+<p><strong>Use and limits</strong> The model is for studying workforce patterns and designing support programs, and it must never be used to discipline, rank, or terminate an individual. We present findings and their limits. Whether and how the scores are used is a decision for the organization.</p>
+</section>
+<section id="introduction" class="level1">
+<h1>Introduction</h1>
+<section id="problem-statement" class="level2">
+<h2 class="anchored" data-anchor-id="problem-statement">Problem statement</h2>
+<p>Which workforce and job-experience factors are associated with employee attrition, and can a classification model identify employees at elevated risk of leaving, so that an organization can design better retention and support programs?</p>
+<p>We build a binary classifier for <code>Attrition</code> (Yes/No) on the IBM HR Analytics dataset.</p>
+</section>
+<section id="background" class="level2">
+<h2 class="anchored" data-anchor-id="background">Background</h2>
+<p>Attrition is expensive. Across 30 case studies of turnover costs, Boushey and Glynn (2012) found a median cost of about 21% of an employee’s annual salary, and up to 213% for very senior roles. A review of 31 case studies by Bahn and Sanchez Cumming (2020) reports an average of about 40% of annual wages and a median of 23.5%, with individual estimates ranging from 2% to almost 150% depending on the job. These figures cover recruiting, hiring, training and lost productivity.</p>
+<p>Organizations usually learn about attrition after the fact, through exit interviews and turnover reports. A model trained on past records can show earlier which working conditions (for example, overtime, short tenure, low engagement) go together with leaving, and which groups are affected most.</p>
+</section>
+<section id="why-it-matters" class="level2">
+<h2 class="anchored" data-anchor-id="why-it-matters">Why it matters</h2>
+<ul>
+<li>A transparent model shows which factors move with attrition.</li>
+<li>If attrition clusters in particular segments, HR can pilot workload, mentoring or career-path programs there instead of spreading effort across everyone. -Risk estimates can inform staffing forecasts and help compare cohorts before and after a program.</li>
+<li>Attrition data describes people. At this model’s precision most flags are false alarms, so a score is a reason to look closer, not a final judgement. We report how the model’s errors differ across groups and leave decisions about use to a hypothetical organization.</li>
+</ul>
+</section>
+<section id="overview-of-our-approach" class="level2">
+<h2 class="anchored" data-anchor-id="overview-of-our-approach">Overview of our approach</h2>
+<p>We split the data first and keep 368 employees (25%) untouched as a test set. On the remaining 1,102 training employees we explore the data, check feature quality, and compare logistic regression with a decision tree, a random forest, gradient boosting and a support vector machine, using repeated cross-validation.</p>
+<p>We chose logistic regression as the final model because it ranked leavers as well as the best alternative by cross-validated PR-AUC and is the easiest to explain. We then chose a decision threshold from research on imbalanced attrition data and from the cost of turnover, checked calibration and subgroup errors, and ran the test set once.</p>
+</section>
+</section>
+<section id="methodology" class="level1">
+<h1>Methodology</h1>
+<section id="dataset-description" class="level2">
+<h2 class="anchored" data-anchor-id="dataset-description">Dataset description</h2>
+<div id="tbl-dataset" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dataset-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Dataset summary.
+</figcaption>
+<div aria-describedby="tbl-dataset-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Item</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Source</td>
+<td>Kaggle: IBM HR Analytics Employee Attrition &amp; Performance (pavansubhasht). A fictional dataset created by IBM data scientists, so findings are <strong>not</strong> real-world HR truths.</td>
+</tr>
+<tr class="even">
+<td>Instances</td>
+<td>1,470 employees</td>
+</tr>
+<tr class="odd">
+<td>Features</td>
+<td>35 columns: demographics, role, pay, tenure, overtime and satisfaction ratings (data dictionary in Appendix)</td>
+</tr>
+<tr class="even">
+<td>Target</td>
+<td><code>Attrition</code> (Yes/No). About 16% of employees left.</td>
+</tr>
+<tr class="odd">
+<td>Task</td>
+<td>Supervised binary classification. The positive class is <code>Attrition = Yes</code>.</td>
+</tr>
+<tr class="even">
+<td>Prediction timing</td>
+<td>The prediction is made for a current employee, using only the information HR already holds, to estimate the risk of leaving in the coming period. The dataset does not record when employees left, so the exact window is an assumption.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>There are no missing values, no duplicate rows and no duplicate employee numbers. The main data steps were</p>
+<ul>
+<li><strong>Dropped columns.</strong> Four columns are constant or identifiers (<code>EmployeeCount</code>, <code>EmployeeNumber</code>, <code>Over18</code>, <code>StandardHours</code>), leaving 30 candidate predictors. 14 numeric, 9 ordinal and 7 categorical.</li>
+<li><strong>Recoded values.</strong> All 140 training employees coded <code>NumCompaniesWorked = 0</code> have exactly one year of work experience before joining, while most employees coded 1 (362 of 397) have none. The 0 most likely means 1, so we recoded it.</li>
+<li><strong>Redundant and noisy columns.</strong> We checked collinearity with generalized variance inflation factors using the rule of thumb that a VIF above 5 is a problem (James et al., 2021). <code>MonthlyIncome</code>, <code>Department</code> and <code>JobLevel</code> were removed, and <code>YearsAtCompany</code> was removed at a re-check once the engineered features were added. The pay-rate columns (<code>DailyRate</code>, <code>HourlyRate</code>, <code>MonthlyRate</code>) are almost uncorrelated with income (correlations 0.02, −0.01 and 0.03), which is unusual for pay measures, and <code>PerformanceRating</code> takes only the values 3 and 4 and is fully determined by <code>PercentSalaryHike</code> (every hike of 20% or more is a 4). We tested dropping these as noise or redundant.</li>
+<li><strong>Encoding and scaling.</strong> Categorical variables are one-hot encoded, and numeric and ordinal variables are standardized, always inside the cross-validation pipeline.</li>
+<li><strong>Leakage check.</strong> Each employee appears once, so a random split cannot put the same person in both sets. All learned preprocessing is fitted on training folds only.</li>
+</ul>
+</section>
+<section id="machine-learning-approach" class="level2">
+<h2 class="anchored" data-anchor-id="machine-learning-approach">Machine learning approach</h2>
+<p><strong>Data splitting and leakage control</strong></p>
+<ul>
+<li>A stratified 75/25 split (random seed 407) gives 1,102 training and 368 test employees, with the same attrition rate in both.</li>
+<li>Exploratory analysis, feature decisions, model selection and threshold selection use training rows only.</li>
+<li>Scalers, encoders, engineered features and any resampling are fitted inside each cross-validation fold through pipelines, so no fold sees information from its validation rows.</li>
+<li>The test set is used once, at the end, with a threshold fixed beforehand.</li>
+</ul>
+<p><strong>Models</strong> Logistic regression is the main model because it is simple, fast, and gives odds ratios that HR can read (for example, overtime roughly quadruples the odds of leaving).</p>
+<p>We compared it with an L1 (lasso) logistic regression, a decision tree, a random forest, gradient boosting and an SVM with an RBF kernel, which can capture interactions that logistic regression would miss.</p>
+<p>Every alternative was tuned with a grid search scored by average precision on an inner 3-fold cross-validation (nested inside each outer training fold), so none is compared at untuned settings.</p>
+<p><strong>Cross-validation</strong> We use stratified 5-fold cross-validation for fitting and some tuning. For comparing models and feature choices we repeat it five times (25 folds), because with only 178 training leavers a single 5-fold run is noisy.</p>
+<p>Each change is compared with a reference on the same 25 folds, and we report the average PR-AUC difference and in how many folds the new model wins. The folds overlap, so win counts show how consistent a difference is and are not a significance test.</p>
+<p><strong>Feature selection and engineering</strong></p>
+<p>We tested dropping noise columns, log-transforming skewed numeric columns, an engineered relative-pay feature (<code>IncomeVsLevel</code>, income divided by the median income of the employee’s job level), and one-hot encoding the survey columns. Each change was kept only if it helped cross-validated PR-AUC.</p>
+<p><strong>Class imbalance</strong></p>
+<p>Because only 16% of employees leave, we tested class weights, SMOTE, random oversampling and random undersampling inside the folds. The final logistic regression uses no class weights, which keeps its predicted probabilities close to the real attrition rate, and we handle the imbalance by choosing the decision threshold explicitly.</p>
+<p><strong>Decision threshold</strong></p>
+<p>The default 0.50 cutoff performs poorly on imbalanced data (Leevy et al., 2023), and attrition studies that tuned the threshold landed below it (0.38 on this dataset in Özden, 2026, and 0.35 in Hess, 2025). We favor recall over precision, because a missed leaver costs a replacement (about 21% of annual salary at the median, Boushey and Glynn, 2012) while a false alarm costs a supportive check-in.</p>
+<p>This is a judgment about costs, not a calculation, since those studies measure turnover cost in general and not the cost of our model’s errors. The rule was set before the test run, on out-of-fold training predictions (each training row predicted by a model that never saw it), choose the highest threshold that keeps recall at or above 0.75.</p>
+<p>The target matches the roughly three-quarters of leavers caught by the class-weighted models (135 and 138 of 178). This gave a threshold of 0.19.</p>
+</section>
+<section id="evaluation-metrics" class="level2">
+<h2 class="anchored" data-anchor-id="evaluation-metrics">Evaluation metrics</h2>
+<p>Accuracy is misleading here. Predicting that nobody leaves is right 83.8% of the time. We instead report</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>What it captures</th>
+<th>Why it matters here</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Recall</td>
+<td>Share of leavers the model flags</td>
+<td>The main goal because missing a leaver is the costly error</td>
+</tr>
+<tr class="even">
+<td>Precision</td>
+<td>Share of flags that are real leavers</td>
+<td>Limits wasted effort, low precision means many false alarms</td>
+</tr>
+<tr class="odd">
+<td>F1 score</td>
+<td>Balance of precision and recall</td>
+<td>A single summary at the chosen threshold</td>
+</tr>
+<tr class="even">
+<td>PR-AUC (average precision)</td>
+<td>Ranking quality across all thresholds, focused on the minority class</td>
+<td>Our main metric for comparing models and feature choices</td>
+</tr>
+<tr class="odd">
+<td>ROC-AUC</td>
+<td>Ability to rank leavers above stayers</td>
+<td>Standard comparison, read together with PR-AUC</td>
+</tr>
+</tbody>
+</table>
+<p>Test-set metrics come with 95% bootstrap confidence intervals (2,000 resamples of the 368 test employees. The model is not refit), because the test set contains only 59 leavers.</p>
+</section>
+</section>
+<section id="implementation" class="level1">
+<h1>Implementation</h1>
+<section id="tools-and-environment" class="level2">
+<h2 class="anchored" data-anchor-id="tools-and-environment">Tools and environment</h2>
+<div id="tbl-tools" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-tools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Tools and libraries.
+</figcaption>
+<div aria-describedby="tbl-tools-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Item</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Language</td>
+<td>Python 3.13.1</td>
+</tr>
+<tr class="even">
+<td>Environment</td>
+<td>Jupyter notebook, Positron, VSCode share, the report is written in Quarto</td>
+</tr>
+<tr class="odd">
+<td>Data handling and plots</td>
+<td>pandas, NumPy, Matplotlib</td>
+</tr>
+<tr class="even">
+<td>Modeling</td>
+<td>scikit-learn: <code>Pipeline</code>, <code>ColumnTransformer</code>, <code>LogisticRegression</code>, <code>DecisionTreeClassifier</code>, <code>RandomForestClassifier</code>, <code>HistGradientBoostingClassifier</code>, <code>SVC</code>, <code>GridSearchCV</code>, stratified and repeated stratified cross-validation, <code>CalibratedClassifierCV</code></td>
+</tr>
+<tr class="odd">
+<td>Class imbalance</td>
+<td>imbalanced-learn (<code>SMOTE</code>, random over- and undersampling, and its <code>Pipeline</code>, which keeps resampling inside the folds)</td>
+</tr>
+<tr class="even">
+<td>Collinearity</td>
+<td>A generalized VIF function written for this project</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+<section id="machine-learning-pipeline" class="level2">
+<h2 class="anchored" data-anchor-id="machine-learning-pipeline">Machine learning pipeline</h2>
+<p><strong>Data preprocessing.</strong> The data has no missing values, so no imputation was needed. Inside a <code>ColumnTransformer</code>, categorical columns are one-hot encoded and numeric and ordinal columns are standardized.</p>
+<p>We recode <code>NumCompaniesWorked</code> values of 0 to 1. Numeric columns whose training skewness is above 1 (<code>MonthlyIncome</code>, <code>NumCompaniesWorked</code>, <code>TotalWorkingYears</code>, <code>YearsAtCompany</code>, <code>YearsSinceLastPromotion</code>) are log-transformed with <code>log1p</code> and then standardized.</p>
+<p><code>MonthlyIncome</code> and <code>YearsAtCompany</code> are later removed by the GVIF rule, so the transform mainly affects the other three.</p>
+<p>Outliers are kept because the extreme values are plausible (for example 37 years of tenure).</p>
+<p><strong>Feature selection and engineering.</strong></p>
+<ol type="1">
+<li><em>Collinearity</em> We do a GVIF check, which sees overlap among several columns at once and treats all dummy columns of a categorical variable as one group. Because the raw GVIF grows with the number of dummy columns, we compare GVIF^(1/(2·df)) squared, which is on the same scale as an ordinary VIF. We removed the worst predictor, recomputed, and repeated until every value was at most 5: <code>MonthlyIncome</code> (19.2), <code>Department</code> (9.5) and <code>JobLevel</code> (6.7 once income was gone), leaving <code>YearsAtCompany</code> highest at 4.8.</li>
+<li><em>Noise columns</em> <code>DailyRate</code>, <code>HourlyRate</code>, <code>MonthlyRate</code> and <code>PerformanceRating</code> were dropped as noise or redundant.</li>
+<li><em>Engineered features</em> <code>IncomeVsLevel</code> keeps the pay signal that the GVIF check removed without the overlap with job level. The median income per level is learned from each training fold only.</li>
+<li><em>Re-check</em> Because new and transformed columns can overlap with existing ones, the same GVIF rule was reapplied to the combined set. It removed <code>YearsAtCompany</code> (5.5).</li>
+<li><em>Evidence</em> Each change was tested alone and then combined, and kept only if it helped cross-validated PR-AUC over the same 25 folds.</li>
+</ol>
+<div id="fig-gvif" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-gvif-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig_gvif.png" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-gvif-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Generalized VIF of the 30 predictors (left) and after removing <code>MonthlyIncome</code>, <code>Department</code> and <code>JobLevel</code> (right), training data.
+</figcaption>
+</figure>
+</div>
+<p><strong>Per-employee explanations</strong> We got feedback for scores with reasons.</p>
+<p>For logistic regression this is exact, and the log-odds of leaving is a sum of one term per predictor.</p>
+<p>For each employee we compute each predictor’s contribution relative to the average training employee, summing the dummy columns of a categorical variable, and list the largest factors pushing the score up and down.</p>
+</section>
+<section id="reproducibility-and-code-quality" class="level2">
+<h2 class="anchored" data-anchor-id="reproducibility-and-code-quality">Reproducibility and code quality</h2>
+<ul>
+<li><strong>Pipelines</strong> All preprocessing sits inside scikit-learn <code>Pipeline</code> objects, so nothing is fitted outside a fold. This prevents leakage and lets one object be reused for every model.</li>
+<li><strong>Fixed seeds</strong> One constant (<code>RANDOM_STATE = 407</code>) controls the train/test split, all cross-validation splits and the bootstrap, so reruns give the same numbers.</li>
+<li><strong>Reusable functions</strong> <code>make_model(...)</code> builds every variant from its options, and <code>compare(...)</code> scores models on the same folds, so comparisons are fair and rerunning is quick.</li>
+<li><strong>Organization</strong> The notebook is numbered by section, and each decision is written next to the code that makes it.</li>
+</ul>
+</section>
+<section id="challenges-and-resolutions" class="level2">
+<h2 class="anchored" data-anchor-id="challenges-and-resolutions">Challenges and resolutions</h2>
+<div id="tbl-challenges" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-challenges-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Challenges and how we handled them.
+</figcaption>
+<div aria-describedby="tbl-challenges-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Challenge</th>
+<th>How we handled it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>Miscoded and unusual columns</strong> (<code>NumCompaniesWorked</code> zeros, random-looking rate columns, a <code>PerformanceRating</code> fixed by <code>PercentSalaryHike</code>)</td>
+<td>We checked them with consistency tests on training rows, recoded or dropped them, and tested each change by cross-validation instead of assuming it helps.</td>
+</tr>
+<tr class="even">
+<td><strong>Collinearity</strong> (income, job level, department and tenure overlap)</td>
+<td>Generalized VIF with a threshold of 5, plus a relative-pay feature to keep the useful signal.</td>
+</tr>
+<tr class="odd">
+<td><strong>Class imbalance</strong> (16% leave, and at the default 0.50 threshold recall was only 0.33)</td>
+<td>We compared class weights, SMOTE, over- and undersampling, found they mostly move the cutoff, and chose the threshold from research and cost using out-of-fold predictions.</td>
+</tr>
+<tr class="even">
+<td><strong>Leakage risk</strong></td>
+<td>Split first, EDA on training rows only, all fitting inside folds, and a one-time test run.</td>
+</tr>
+<tr class="odd">
+<td><strong>Overfitting to our own choices</strong></td>
+<td>Choosing the threshold on out-of-fold predictions is slightly optimistic. The test result was lower than the training estimate (recall 0.68 against 0.75), which we report.</td>
+</tr>
+<tr class="even">
+<td><strong>Coding hurdles</strong></td>
+<td>Keeping resampling inside the folds with the Pipelines, making things modular with functions as the amount of models we had to compare was large, and also organization.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+</section>
+<section id="results-and-analysis" class="level1">
+<h1>Results and Analysis</h1>
+<section id="exploratory-findings" class="level2">
+<h2 class="anchored" data-anchor-id="exploratory-findings">Exploratory findings</h2>
+<p>Attrition is concentrated in particular groups (<a href="#fig-rates" class="quarto-xref">Figure&nbsp;2</a>). In the training data, 31.7% of employees who work overtime left, against 10.2% of those who do not. Among employees with 3 or fewer years at the company 25.9% left, against 10.5% of the longest-tenure quarter.</p>
+<p>Attrition was 26.5% among employees with the lowest environment satisfaction and 29.5% among those with the lowest job involvement, and Sales Representative had the highest rate of any job role.</p>
+<div id="fig-rates" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig-rates.png" class="img-fluid figure-img" style="width:100.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rates-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Attrition rate by overtime, job satisfaction, work-life balance and job role (training data). The dashed line is the overall rate.
+</figcaption>
+</figure>
+</div>
+<p>The correlation heatmap (<a href="#fig-corr" class="quarto-xref">Figure&nbsp;3</a>) shows which predictors overlap. The strongest pairs are <code>JobLevel</code> with <code>MonthlyIncome</code> (0.92), <code>YearsInCurrentRole</code> with <code>YearsAtCompany</code> (0.86), <code>YearsWithCurrManager</code> with <code>YearsAtCompany</code> (0.84) and <code>JobLevel</code> with <code>TotalWorkingYears</code> (0.74). This motivates the GVIF check in the Methodology and Implementation sections.</p>
+<div id="fig-corr" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-corr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig-corr.png" class="img-fluid figure-img" style="width:70.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-corr-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Spearman correlation among numeric and ordinal predictors (training data).
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="model-performance" class="level2">
+<h2 class="anchored" data-anchor-id="model-performance">Model performance</h2>
+<p>Our starting point was three models at default settings, then tuning C. All models below the baseline use 5-fold cross-validation on the training rows at the default 0.50 threshold (<a href="#tbl-baseline" class="quarto-xref">Table&nbsp;4</a>).</p>
+<div id="tbl-baseline" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-baseline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;4: Midpoint models, 5-fold cross-validation on the training rows.
+</figcaption>
+<div aria-describedby="tbl-baseline-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Model (5-fold CV, threshold 0.50)</th>
+<th>PR-AUC</th>
+<th>ROC-AUC</th>
+<th>Precision</th>
+<th>Recall</th>
+<th>F1</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Majority baseline (always “stayed”)</td>
+<td>0.162</td>
+<td>0.500</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+</tr>
+<tr class="even">
+<td>Logistic regression, all 30 predictors, C = 1</td>
+<td>0.630</td>
+<td>0.841</td>
+<td>0.39</td>
+<td>0.75</td>
+<td>0.51</td>
+</tr>
+<tr class="odd">
+<td>Logistic regression, all 30 predictors, C = 0.1</td>
+<td>0.646</td>
+<td>0.845</td>
+<td>0.40</td>
+<td>0.76</td>
+<td>0.52</td>
+</tr>
+<tr class="even">
+<td>Logistic regression, reduced (GVIF), C = 1</td>
+<td>0.631</td>
+<td>0.844</td>
+<td>0.38</td>
+<td>0.74</td>
+<td>0.50</td>
+</tr>
+<tr class="odd">
+<td>Logistic regression, reduced (GVIF), C = 0.1</td>
+<td>0.641</td>
+<td>0.846</td>
+<td>0.40</td>
+<td>0.78</td>
+<td>0.53</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Both logistic regressions are far above the baseline, which scores 83.8% accuracy but catches no leavers. PR-AUC is about 4 times the 0.16 random level, and the models catch about three-quarters of leavers. Full and reduced are essentially tied, so removing the three overlapping predictors costs nothing in prediction and makes coefficients more stable. C = 0.01 was too strong (PR-AUC 0.606 and 0.599, real signal shrunk away), and above C = 1 nothing changed much, so tuning made only a small difference.</p>
+<p>At the 0.50 threshold the reduced model catches 138 of 178 training leavers and flags 204.</p>
+<p>The next section we move to improve our model.</p>
+<section id="improving-the-midpoint-model" class="level3">
+<h3 class="anchored" data-anchor-id="improving-the-midpoint-model">Improving the midpoint model</h3>
+<p>Each feature change below is compared with the reduced midpoint model on the same 25 folds (<a href="#tbl-features" class="quarto-xref">Table&nbsp;5</a>).</p>
+<div id="tbl-features" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-features-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;5: Feature changes, repeated 5-fold CV (25 folds), C = 0.1, class weights.
+</figcaption>
+<div aria-describedby="tbl-features-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Change</th>
+<th>PR-AUC</th>
+<th>Difference vs reference</th>
+<th>Wins (of 25)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Reduced midpoint model (reference)</td>
+<td>0.630</td>
+<td>n/a</td>
+<td>n/a</td>
+</tr>
+<tr class="even">
+<td>Drop noise columns</td>
+<td>0.637</td>
+<td>+0.007</td>
+<td>18</td>
+</tr>
+<tr class="odd">
+<td>Log-transform skewed columns</td>
+<td>0.640</td>
+<td>+0.010</td>
+<td>18</td>
+</tr>
+<tr class="even">
+<td>Engineered features only</td>
+<td>0.628</td>
+<td>−0.002</td>
+<td>12</td>
+</tr>
+<tr class="odd">
+<td><strong>Combined (all three, GVIF re-checked)</strong></td>
+<td><strong>0.645</strong></td>
+<td><strong>+0.014</strong></td>
+<td><strong>20</strong></td>
+</tr>
+<tr class="even">
+<td>Combined, survey scores as categories instead of ordered numbers</td>
+<td>0.617</td>
+<td>−0.013</td>
+<td>11</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Dropping noise columns and log-transforming each helped a little, the engineered features did not help alone, and the combination did best. Survey scores treated as categories scored worse, which supports keeping them as ordered numbers.</p>
+<p>We went with keeping the combined set. The engineered <code>IncomeVsLevel</code> is kept because it carries pay information and gives a clear explanation (“paid below peers at the same level”).</p>
+</section>
+<section id="handling-class-imbalance" class="level3">
+<h3 class="anchored" data-anchor-id="handling-class-imbalance">Handling class imbalance</h3>
+<p>Class weights, no handling, SMOTE and random oversampling all give the same ROC-AUC (0.848), so none makes the model better at separating leavers from stayers.</p>
+<p>They only shift where the 0.50 cutoff lands. With class weights, recall at 0.50 is 0.76 and precision 0.41. With no handling, recall is 0.33 and precision 0.84.</p>
+<p>SMOTE scored slightly lower on PR-AUC than class weights (0.638 against 0.645, 12 of 25 wins) and random oversampling was the same.</p>
+<p>Undersampling hurt (0.603, 1 of 25 wins) because it discards about three-quarters of the stayers.</p>
+<p>No handling had the best PR-AUC (0.656, 17 of 25 wins against class weights). So handling imbalance is essentially moving the threshold, and we trained without class weights to keep predicted probabilities near the real attrition rate and chose the threshold explicitly.</p>
+</section>
+<section id="comparing-model-types" class="level3">
+<h3 class="anchored" data-anchor-id="comparing-model-types">Comparing model types</h3>
+<div id="tbl-models" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-models-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;6: Model types on the combined feature set (recall and precision at threshold 0.50).
+</figcaption>
+<div aria-describedby="tbl-models-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Model (repeated 5-fold CV, 25 folds, all tuned)</th>
+<th>PR-AUC</th>
+<th>ROC-AUC</th>
+<th>Recall</th>
+<th>Precision</th>
+<th>Difference vs reference</th>
+<th>Wins (of 25)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Logistic regression (reference, class weights)</td>
+<td>0.645 ± 0.052</td>
+<td>0.848</td>
+<td>0.76</td>
+<td>0.41</td>
+<td>n/a</td>
+<td>n/a</td>
+</tr>
+<tr class="even">
+<td>Logistic regression, L1 (lasso)</td>
+<td>0.629 ± 0.049</td>
+<td>0.845</td>
+<td>0.74</td>
+<td>0.41</td>
+<td>−0.016</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<td>SVM, RBF kernel</td>
+<td>0.649 ± 0.053</td>
+<td>0.849</td>
+<td>0.73</td>
+<td>0.43</td>
+<td>+0.004</td>
+<td>16</td>
+</tr>
+<tr class="even">
+<td>Gradient boosting</td>
+<td>0.562 ± 0.068</td>
+<td>0.810</td>
+<td>0.63</td>
+<td>0.46</td>
+<td>−0.083</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>Random forest</td>
+<td>0.539 ± 0.068</td>
+<td>0.808</td>
+<td>0.48</td>
+<td>0.55</td>
+<td>−0.106</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>Decision tree</td>
+<td>0.346 ± 0.045</td>
+<td>0.713</td>
+<td>0.63</td>
+<td>0.30</td>
+<td>−0.299</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The tuned SVM ties logistic regression (+0.004 PR-AUC, 16 of 25 folds, the same ROC-AUC). The tree-based models lose clearly. A single tree gives only a few distinct risk levels, which is why its ROC-AUC (0.713) is so low, and with about 180 training leavers the forests and boosting have too little data to learn anything the linear model misses. Tuning did not change the picture, because every alternative was tuned on an inner cross-validation, so the gaps are not caused by bad settings. Lasso did not help either, so we kept the default L2 penalty. We keep logistic regression because it matches the best flexible model and splits each score into per-factor reasons, which an RBF SVM cannot.</p>
+</section>
+<section id="final-model" class="level3">
+<h3 class="anchored" data-anchor-id="final-model">Final model</h3>
+<p>Because the feature set changed, C was re-tuned on the combined set. The best value was 0.1 both with class weights (5-fold PR-AUC 0.660) and without (0.675). <a href="#tbl-final" class="quarto-xref">Table&nbsp;7</a> compares the final models with the midpoint models on the same 25 folds.</p>
+<div id="tbl-final" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-final-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;7: Final model compared with midpoint models.
+</figcaption>
+<div aria-describedby="tbl-final-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Model (repeated 5-fold CV, 25 folds)</th>
+<th>PR-AUC</th>
+<th>ROC-AUC</th>
+<th>Wins vs midpoint full (of 25)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Majority baseline</td>
+<td>0.162 ± 0.002</td>
+<td>0.500</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td>Midpoint: full (C = 0.1)</td>
+<td>0.628 ± 0.055</td>
+<td>0.841</td>
+<td>n/a</td>
+</tr>
+<tr class="odd">
+<td>Midpoint: reduced (C = 0.1)</td>
+<td>0.630 ± 0.053</td>
+<td>0.842</td>
+<td>15</td>
+</tr>
+<tr class="even">
+<td>Final: combined features, class weights (C = 0.1)</td>
+<td>0.645 ± 0.052</td>
+<td>0.848</td>
+<td>20</td>
+</tr>
+<tr class="odd">
+<td><strong>Final: combined features, no class weights (C = 0.1)</strong></td>
+<td><strong>0.656 ± 0.056</strong></td>
+<td><strong>0.848</strong></td>
+<td><strong>22</strong></td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>The final model is logistic regression on the combined feature set, without class weights, with C = 0.1.</p>
+</section>
+</section>
+<section id="decision-threshold" class="level2">
+<h2 class="anchored" data-anchor-id="decision-threshold">Decision threshold</h2>
+<p>On out-of-fold training predictions, the sweep shows the trade-off (<a href="#tbl-sweep" class="quarto-xref">Table&nbsp;8</a>, <a href="#fig-threshold" class="quarto-xref">Figure&nbsp;4</a>).</p>
+<div id="tbl-sweep" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-sweep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;8: Threshold sweep on out-of-fold training predictions.
+</figcaption>
+<div aria-describedby="tbl-sweep-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Threshold</th>
+<th>Flagged (of 1,102)</th>
+<th>Leavers caught (of 178)</th>
+<th>False alarms</th>
+<th>Recall</th>
+<th>Precision</th>
+<th>F1</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.50</td>
+<td>76</td>
+<td>64</td>
+<td>12</td>
+<td>0.36</td>
+<td>0.84</td>
+<td>0.50</td>
+</tr>
+<tr class="even">
+<td>0.40</td>
+<td>113</td>
+<td>83</td>
+<td>30</td>
+<td>0.47</td>
+<td>0.73</td>
+<td>0.57</td>
+</tr>
+<tr class="odd">
+<td>0.38</td>
+<td>119</td>
+<td>86</td>
+<td>33</td>
+<td>0.48</td>
+<td>0.72</td>
+<td>0.58</td>
+</tr>
+<tr class="even">
+<td>0.35</td>
+<td>141</td>
+<td>95</td>
+<td>46</td>
+<td>0.53</td>
+<td>0.67</td>
+<td>0.60</td>
+</tr>
+<tr class="odd">
+<td>0.30</td>
+<td>183</td>
+<td>112</td>
+<td>71</td>
+<td>0.63</td>
+<td>0.61</td>
+<td>0.62</td>
+</tr>
+<tr class="even">
+<td>0.25</td>
+<td>232</td>
+<td>124</td>
+<td>108</td>
+<td>0.70</td>
+<td>0.53</td>
+<td>0.60</td>
+</tr>
+<tr class="odd">
+<td>0.20</td>
+<td>301</td>
+<td>132</td>
+<td>169</td>
+<td>0.74</td>
+<td>0.44</td>
+<td>0.55</td>
+</tr>
+<tr class="even">
+<td><strong>0.19 (chosen)</strong></td>
+<td><strong>317</strong></td>
+<td><strong>134</strong></td>
+<td><strong>183</strong></td>
+<td><strong>0.75</strong></td>
+<td><strong>0.42</strong></td>
+<td><strong>0.54</strong></td>
+</tr>
+<tr class="odd">
+<td>0.15</td>
+<td>402</td>
+<td>144</td>
+<td>258</td>
+<td>0.81</td>
+<td>0.36</td>
+<td>0.50</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="fig-threshold" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig-thresh.png" class="img-fluid figure-img" style="width:80.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-threshold-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Recall, precision and F1 across thresholds on out-of-fold training predictions, with the default 0.50, the published range (0.35 to 0.38) and the chosen 0.19 marked.
+</figcaption>
+</figure>
+</div>
+<p>The chosen value is the highest threshold that keeps recall at or above 0.75. It flags 317 employees, about 1.4 false alarms per leaver caught. It is lower than the 0.35 to 0.38 reported in published attrition studies, which is expected: those studies used models whose probabilities are pushed upward by class weighting or resampling, while ours are not. At 0.35 our model would catch only 95 of 178 leavers. At 0.50 recall is 0.36 in this table, where the predictions of all folds are pooled, and 0.33 in the model comparisons, where it is the average of the per-fold values.</p>
+<p>The threshold flags about 29% of employees, so if HR cannot follow up with that many, a higher threshold would flag fewer people but also miss more leavers.</p>
+</section>
+<section id="calibration" class="level2">
+<h2 class="anchored" data-anchor-id="calibration">Calibration</h2>
+<p>A model can rank employees well and still give probabilities that are too high or too low. The probabilities are informative (Brier score 0.090 against 0.135 for always predicting the 16% base rate) and the ordering is right (<a href="#tbl-bands" class="quarto-xref">Table&nbsp;9</a>, <a href="#fig-calibration" class="quarto-xref">Figure&nbsp;5</a>): the share who actually left rises from 3.6% in the lowest risk band to 55.7% in the highest, and the top fifth of employees holds about 69% of the leavers (123 of 178).</p>
+<div id="tbl-bands" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-bands-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;9: Five equal-sized risk bands, predicted against actual share who left.
+</figcaption>
+<div aria-describedby="tbl-bands-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Risk band (out-of-fold)</th>
+<th>Employees</th>
+<th>Predicted</th>
+<th>Actual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Lowest</td>
+<td>221</td>
+<td>0.018</td>
+<td>0.036</td>
+</tr>
+<tr class="even">
+<td>Low</td>
+<td>220</td>
+<td>0.050</td>
+<td>0.036</td>
+</tr>
+<tr class="odd">
+<td>Middle</td>
+<td>220</td>
+<td>0.100</td>
+<td>0.064</td>
+</tr>
+<tr class="even">
+<td>High</td>
+<td>220</td>
+<td>0.187</td>
+<td>0.114</td>
+</tr>
+<tr class="odd">
+<td>Highest</td>
+<td>221</td>
+<td>0.451</td>
+<td>0.557</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="fig-calibration" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig_cali.png" class="img-fluid figure-img" style="width:55.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-calibration-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Calibration curve on out-of-fold training predictions (8 equal-sized bins). The dotted diagonal is perfect calibration.
+</figcaption>
+</figure>
+</div>
+<p>The probabilities are not exact rates, though. The two bands below the highest are overstated (predicted 10% and 19%, actual 6% and 11%), and the highest band is understated (predicted 45%, actual 56%). We tested two standard recalibration methods inside cross-validation (<a href="#tbl-recal" class="quarto-xref">Table&nbsp;10</a>).</p>
+<div id="tbl-recal" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-recal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;10: Recalibration methods compared on out-of-fold training predictions.
+</figcaption>
+<div aria-describedby="tbl-recal-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+<col style="width: 16%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Brier</th>
+<th>Log loss</th>
+<th>PR-AUC</th>
+<th>Top band predicted</th>
+<th>Top band actual</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Uncalibrated (final model)</td>
+<td>0.090</td>
+<td>0.312</td>
+<td>0.665</td>
+<td>0.451</td>
+<td>0.557</td>
+</tr>
+<tr class="even">
+<td>Platt scaling</td>
+<td>0.089</td>
+<td>0.311</td>
+<td>0.660</td>
+<td>0.476</td>
+<td>0.543</td>
+</tr>
+<tr class="odd">
+<td>Isotonic regression</td>
+<td>0.087</td>
+<td>0.360</td>
+<td>0.656</td>
+<td>0.544</td>
+<td>0.543</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Neither clearly helped, Platt scaling barely changes anything. Isotonic regression fixes the top band and lowers the Brier score to 0.087, but it worsens the log loss (0.312 to 0.360) and slightly lowers PR-AUC, because with about 180 leavers it produces overconfident, step-shaped probabilities.</p>
+<p>We kept the uncalibrated model, so the threshold stood.</p>
+<p>When communicating, scores are best described as risk levels, such as “higher than most colleagues”, rather than precise percentages, especially in the middle range.</p>
+</section>
+<section id="subgroup-error-audit" class="level2">
+<h2 class="anchored" data-anchor-id="subgroup-error-audit">Subgroup error audit</h2>
+<p>This audit is a finding, not a pass/fail test. We did not use it to approve, reject or change the final model, and whether to act on any gap is a decision for the organization.</p>
+<div id="tbl-audit" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-audit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;11: Recall and false-positive rate by subgroup at threshold 0.19, out-of-fold training predictions, with and without gender, age and marital status as model inputs.
+</figcaption>
+<div aria-describedby="tbl-audit-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+<col style="width: 14%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Group</th>
+<th>Employees</th>
+<th>Leavers</th>
+<th>Recall</th>
+<th>False-positive rate</th>
+<th>Recall without the three inputs</th>
+<th>False-positive rate without</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Female</td>
+<td>428</td>
+<td>59</td>
+<td>0.78</td>
+<td>0.16</td>
+<td>0.80</td>
+<td>0.24</td>
+</tr>
+<tr class="even">
+<td>Male</td>
+<td>674</td>
+<td>119</td>
+<td>0.74</td>
+<td>0.22</td>
+<td>0.74</td>
+<td>0.20</td>
+</tr>
+<tr class="odd">
+<td>Under 30</td>
+<td>239</td>
+<td>66</td>
+<td>0.86</td>
+<td>0.35</td>
+<td>0.86</td>
+<td>0.34</td>
+</tr>
+<tr class="even">
+<td>30 to 39</td>
+<td>457</td>
+<td>66</td>
+<td>0.77</td>
+<td>0.20</td>
+<td>0.74</td>
+<td>0.20</td>
+</tr>
+<tr class="odd">
+<td>40 to 49</td>
+<td>274</td>
+<td>30</td>
+<td>0.63</td>
+<td>0.14</td>
+<td>0.63</td>
+<td>0.17</td>
+</tr>
+<tr class="even">
+<td>50 and over</td>
+<td>132</td>
+<td>16</td>
+<td>0.44</td>
+<td>0.07</td>
+<td>0.62</td>
+<td>0.17</td>
+</tr>
+<tr class="odd">
+<td>Single</td>
+<td>347</td>
+<td>94</td>
+<td>0.87</td>
+<td>0.36</td>
+<td>0.83</td>
+<td>0.30</td>
+</tr>
+<tr class="even">
+<td>Divorced</td>
+<td>251</td>
+<td>23</td>
+<td>0.78</td>
+<td>0.11</td>
+<td>0.78</td>
+<td>0.14</td>
+</tr>
+<tr class="odd">
+<td>Married</td>
+<td>504</td>
+<td>61</td>
+<td>0.56</td>
+<td>0.15</td>
+<td>0.64</td>
+<td>0.21</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Gender has a small gap with recall 0.78 for women and 0.74 for men, false-positive rate 0.16 against 0.22. Age has a large gap where recall falls from 0.86 (under 30) to 0.63 (40 to 49) and 0.44 (50 and over, only 16 leavers, 7 caught). Under-30 employees who stay are flagged much more often (false-positive rate 0.35 against 0.07 for 50 and over). Marital status shows recall is 0.87 for single and 0.56 for married employees. Single employees who stay are flagged 36% of the time, against 11% for divorced employees.</p>
+<p>These groups are small, so the exact numbers are uncertain. We report them as findings.</p>
+</section>
+<section id="test-set-results" class="level2">
+<h2 class="anchored" data-anchor-id="test-set-results">Test-set results</h2>
+<p>On the held-out test set, the final model at the threshold of 0.19 gives (<a href="#tbl-test" class="quarto-xref">Table&nbsp;12</a>, <a href="#fig-test-cm" class="quarto-xref">Figure&nbsp;6</a>):</p>
+<div id="tbl-test" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-test-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;12: Training estimate (out-of-fold for recall, precision, F1 and Brier; repeated cross-validation for PR-AUC and ROC-AUC) and test-set results.
+</figcaption>
+<div aria-describedby="tbl-test-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Training estimate</th>
+<th>Test set (95% interval)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Recall</td>
+<td>0.75</td>
+<td>0.68 (0.56 to 0.80)</td>
+</tr>
+<tr class="even">
+<td>Precision</td>
+<td>0.42</td>
+<td>0.36 (0.27 to 0.45)</td>
+</tr>
+<tr class="odd">
+<td>F1</td>
+<td>0.54</td>
+<td>0.47 (0.37 to 0.56)</td>
+</tr>
+<tr class="even">
+<td>PR-AUC</td>
+<td>0.656</td>
+<td>0.579</td>
+</tr>
+<tr class="odd">
+<td>ROC-AUC</td>
+<td>0.848</td>
+<td>0.794</td>
+</tr>
+<tr class="even">
+<td>Brier score</td>
+<td>0.090</td>
+<td>0.100</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="fig-test-cm" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-test-cm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig-test-confu.png" class="img-fluid figure-img" style="width:50.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-test-cm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Confusion matrix on the 368 held-out test employees at threshold 0.19.
+</figcaption>
+</figure>
+</div>
+<p>The model flagged 111 of 368 employees and caught 40 of 59 leavers, with 19 missed and 71 false alarms, about 1.8 false alarms for every leaver caught. The test result is lower than the training estimate on every metric, and the test recall of 0.68 misses our 0.75 target, although the interval (0.56 to 0.80) includes 0.75. Two things contribute to thischoosing the threshold on the same out-of-fold predictions it is scored on is slightly optimistic, and the test set has only 59 leavers, so one or two employees move recall by several points.</p>
+</section>
+<section id="what-drives-attrition" class="level2">
+<h2 class="anchored" data-anchor-id="what-drives-attrition">What drives attrition</h2>
+<p>The coefficients below are from the final model (<a href="#fig-coef" class="quarto-xref">Figure&nbsp;7</a>).</p>
+<p>Numeric and ordinal predictors are standardized (the skewed ones after a log transform), so a coefficient is the change in log-odds of leaving per one standard deviation, and an odds ratio is e raised to the coefficient. Categorical rows are relative to the omitted baseline category. These are associations, holding the other predictors fixed, not causes.</p>
+<div id="fig-coef" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-coef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="figures/fig_coef.png" class="img-fluid figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-coef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7: The 15 largest coefficients of the final model, with the range across the five cross-validation fold models. Red = associated with higher attrition, blue = lower.
+</figcaption>
+</figure>
+</div>
+<div id="tbl-coef" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-coef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;13: The fifteen largest coefficients of the final model.
+</figcaption>
+<div aria-describedby="tbl-coef-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Predictor</th>
+<th>Coefficient</th>
+<th>Odds ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>OverTime = Yes</td>
+<td>1.41</td>
+<td>4.11</td>
+</tr>
+<tr class="even">
+<td>TotalWorkingYears (per SD)</td>
+<td>−0.61</td>
+<td>0.55</td>
+</tr>
+<tr class="odd">
+<td>BusinessTravel = Non-Travel</td>
+<td>−0.47</td>
+<td>0.62</td>
+</tr>
+<tr class="even">
+<td>MaritalStatus = Single</td>
+<td>0.47</td>
+<td>1.60</td>
+</tr>
+<tr class="odd">
+<td>BusinessTravel = Travel Frequently</td>
+<td>0.47</td>
+<td>1.59</td>
+</tr>
+<tr class="even">
+<td>EnvironmentSatisfaction (per SD)</td>
+<td>−0.45</td>
+<td>0.64</td>
+</tr>
+<tr class="odd">
+<td>NumCompaniesWorked (per SD)</td>
+<td>0.44</td>
+<td>1.55</td>
+</tr>
+<tr class="even">
+<td>JobRole = Healthcare Representative</td>
+<td>−0.38</td>
+<td>0.69</td>
+</tr>
+<tr class="odd">
+<td>JobSatisfaction (per SD)</td>
+<td>−0.35</td>
+<td>0.71</td>
+</tr>
+<tr class="even">
+<td>Gender = Male</td>
+<td>0.34</td>
+<td>1.40</td>
+</tr>
+<tr class="odd">
+<td>JobRole = Sales Representative</td>
+<td>0.33</td>
+<td>1.39</td>
+</tr>
+<tr class="even">
+<td>JobInvolvement (per SD)</td>
+<td>−0.32</td>
+<td>0.73</td>
+</tr>
+<tr class="odd">
+<td>DistanceFromHome (per SD)</td>
+<td>0.32</td>
+<td>1.38</td>
+</tr>
+<tr class="even">
+<td>MaritalStatus = Divorced</td>
+<td>−0.31</td>
+<td>0.74</td>
+</tr>
+<tr class="odd">
+<td>YearsSinceLastPromotion (per SD)</td>
+<td>0.30</td>
+<td>1.34</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<ul>
+<li>Overtime is by far the strongest factor. About 4.1 times the odds of leaving</li>
+<li>Higher attrition goes with frequent business travel, being single, more previous employers, the Sales Representative role, a longer commute, a longer time since the last promotion, and being male. Gender and marital status are sensitive attributes, so we show these as associations in this dataset and do not recommend acting on them.</li>
+<li>Lower attrition goes with more total working years, no business travel, higher environment satisfaction, job satisfaction and job involvement, the Healthcare Representative role, and being divorced rather than married.</li>
+</ul>
+</section>
+<section id="expected-and-surprising" class="level2">
+<h2 class="anchored" data-anchor-id="expected-and-surprising">Expected and surprising</h2>
+<p>We were surprised that a well-prepared logistic regression matched or beat every more complex model.</p>
+<p>Overtime and early tenure being the top factors matches common expectations. Performance is moderate rather than strong (precision 0.36 on the test set), which is what we would expect from a small, synthetic dataset with few leavers and a single snapshot of each employee.</p>
+</section>
+</section>
+<section id="discussion-and-future-work" class="level1">
+<h1>Discussion and Future Work</h1>
+<section id="strengths-of-our-approach" class="level2">
+<h2 class="anchored" data-anchor-id="strengths-of-our-approach">Strengths of our approach</h2>
+<p>The final model is interpretable and simple as it is a regularized logistic regression whose score splits exactly into per-factor contributions, and it matched every more flexible model. We were very concious of leakage and split first, explored and tuned on training rows only, fitted every transformer inside the folds, and used the test set once. We utilized repeated cross-validation (25 folds) and fold-by-fold comparison on the same splits make differences between models and feature choices more trustworthy than a single run. The threshold was chosen from published work and the cost of turnover, with a rule fixed before the test run, and we report where it falls short. We report the test result being lower than the training estimate, the calibration gaps and the subgroup gaps, with counts, instead of only the favorable numbers.</p>
+</section>
+<section id="limitations" class="level2">
+<h2 class="anchored" data-anchor-id="limitations">Limitations</h2>
+<ul>
+<li><strong>Synthetic data from one fictional company</strong> Only 237 employees left (178 in training, 59 in test).</li>
+<li><strong>A single snapshot with no dates</strong> We cannot confirm every field was recorded before the employee left, so some may partly reflect the decision to leave, and the prediction window is an assumption.</li>
+<li><strong>Associations not causes</strong> The coefficients and per-employee explanations describe patterns in this data. They do not show that changing a factor, such as overtime, would change who leaves.</li>
+<li><strong>The test result is lower than the training estimate</strong> Recall was 0.68 on the test set against 0.75 in training, and PR-AUC fell from 0.656 to 0.579. Part of the gap is chance (only 59 test leavers) and part is that the threshold was chosen on the same out-of-fold predictions it is scored on. Choosing it inside nested cross-validation would give a less optimistic estimate.</li>
+<li><strong>Calibration</strong> The probabilities rank employees well but are not exact rates: the middle risk bands are overstated and the highest band is understated.</li>
+<li><strong>Uneven errors across groups</strong> The model misses more leavers among older and married employees and flags young and single employees who stay more often.</li>
+<li><strong>Tied to this population’s attrition rate</strong> The probabilities and the 0.19 threshold are validated at this dataset’s 16% attrition rate. A real deployment would recheck calibration and the threshold periodically, and re-choose the threshold on recent data when the rate shifts.</li>
+<li><strong>The cost argument for favoring recall is a judgment</strong> It rests on general turnover-cost studies, not on this company’s real costs of a departure or a support program.</li>
+<li><strong>Limited experimentation</strong> The tuning grids were small and we used one train/test split.</li>
+</ul>
+</section>
+<section id="ideas-for-improvement" class="level2">
+<h2 class="anchored" data-anchor-id="ideas-for-improvement">Ideas for improvement</h2>
+<ul>
+<li>Choose the threshold inside nested cross-validation so the training estimate is not as optimistic.</li>
+<li>Test interaction terms, such as overtime by tenure, and the tied SVM more closely, with larger tuning grids.</li>
+</ul>
+</section>
+</section>
+<section id="conclusion" class="level1">
+<h1>Conclusion</h1>
+<p>A regularized logistic regression on prepared features (collinearity reduction, noise columns dropped, log transforms, relative pay) was best or tied for best, with cross-validated PR-AUC 0.656 and ROC-AUC 0.848, ahead of the decision tree, random forest and gradient boosting and tied with the tuned SVM. Careful preparation mattered more than model complexity. Class weights, SMOTE and oversampling mostly shifted the cutoff without improving ranking, so we trained without them and chose the threshold (0.19) from published work and the cost of turnover. On 368 held-out employees the model caught 40 of 59 leavers (recall 0.68, precision 0.36, F1 0.47. PR-AUC 0.579, ROC-AUC 0.794). That is lower than the training estimate and below our 0.75 recall target, with wide intervals because only 59 employees left. Overtime is by far the strongest factor, followed by role, being single, frequent travel and fewer years of experience. Satisfaction, involvement, and seniority go with staying.</p>
+<p>The model misses more leavers among older and married employees and flags young and single employees who stay more often. Removing those attributes as inputs narrows but does not close the gaps.</p>
+<p>We explored which workforce factors go with attrition and built a classifier that ranks employees by risk, with the full chain of choices documented. We document what was tested, what was kept, what failed and how it performed on data it had never seen. Our role is to present these findings and their limits. Whether and how the scores are used, and whether to act on the subgroup gaps, is a decision for the organization. What is most important is that our model must never be used to discipline, rank or terminate an individual. The analysis also lists the data an organization would need to collect to answer these questions with more confidence.</p>
+<p>Building the full pipeline taught us why it’s important to split before exploration, as we relied a lot on the exploratory data analysis for where we went with the project, and had that contained any leakage, we would have been in a bad spot. It was also important that we used exploratory analysis for our decision making, along with research, to actually support our choices. The biggest lesson was that handling class imbalance can be a threshold choice rather than a modeling problem, and that a simpler model can match a complex one. I think next time we would try and explore the threshold/model problem a bit deeper, and maybe explore some new models.</p>
+</section>
+<section id="references" class="level1">
+<h1>References</h1>
+<p>Bahn, K., &amp; Sanchez Cumming, C. (2020, December 21). <em>Improving U.S. labor standards and the quality of jobs to reduce the costs of employee turnover to U.S. companies</em>. Washington Center for Equitable Growth. https://equitablegrowth.org/improving-u-s-labor-standards-and-the-quality-of-jobs-to-reduce-the-costs-of-employee-turnover-to-u-s-companies/</p>
+<p>Boushey, H., &amp; Glynn, S. J. (2012). <em>There are significant business costs to replacing employees</em>. Center for American Progress. https://www.americanprogress.org/article/there-are-significant-business-costs-to-replacing-employees/</p>
+<p>Hess, R. A. (2025). <em>A comparison of modern machine learning methods for applied attrition modeling</em> [Doctoral dissertation, University of Georgia]. https://openscholar.uga.edu/record/26905</p>
+<p>James, G., Witten, D., Hastie, T., &amp; Tibshirani, R. (2021). <em>An introduction to statistical learning: With applications in R</em> (2nd ed.). Springer.</p>
+<p>Kaggle. (n.d.). <em>IBM HR Analytics Employee Attrition &amp; Performance</em> [Data set]. Uploaded by pavansubhasht. https://www.kaggle.com/datasets/pavansubhasht/ibm-hr-analytics-attrition-dataset</p>
+<p>Leevy, J. L., Johnson, J. M., Hancock, J., &amp; Khoshgoftaar, T. M. (2023). Threshold optimization and random undersampling for imbalanced credit card data. <em>Journal of Big Data, 10</em>, Article 58. https://doi.org/10.1186/s40537-023-00738-z</p>
+<p>Özden, C. (2026). Improving minority-class detection in employee attrition with ensemble learning and SHAP-based explanations. <em>OPUS Journal of Society Research, 23</em>, Article e1837461. https://doi.org/10.26466/opusjsr.1837461</p>
+</section>
+<section id="interaction-with-ai-tools" class="level1">
+<h1>Interaction with AI Tools</h1>
+<section id="overview-of-ai-tool-usage" class="level2">
+<h2 class="anchored" data-anchor-id="overview-of-ai-tool-usage">Overview of AI tool usage</h2>
+<p>We used Claude (Anthropic’s AI assistant) as a working partner on this project. It helped with:</p>
+<ul>
+<li>revising (from our first drafts) and organizing the report and presentation</li>
+<li>helped us to better summarize research on thresholds</li>
+<li>writing and revising notebook code, especially plots</li>
+<li>explaining concepts we were unsure about, such as data leakage and what counts as validation</li>
+</ul>
+<p>The modeling decisions and the final model were ours, all of our code was run by us on the real data, and all reported numbers come from our own runs.</p>
+</section>
+<section id="prompt-engineering-journey" class="level2">
+<h2 class="anchored" data-anchor-id="prompt-engineering-journey">Prompt engineering journey</h2>
+<p><strong>Prompts that worked well</strong></p>
+<ul>
+<li><em>Asking for real, citable evidence</em> “Can you assist us in researching thresholds people usually use for this kind of employee attrition work? Here are some resources I found <em>list of reasons why one thinks theyre useful</em>, review and let me know what you think.” Stating the purpose, providing context, and demanding a review allowed conversation and checking to happen between ourself and the agent.</li>
+<li><em>Asking for an argument, then testing it</em> we asked for a paragraph defending recall over precision, then questioned it (“is that leakage?”, “should class imbalance really justify the threshold?”). This separated what the evidence supports (imbalance justifies moving off 0.50, while the cost of turnover justifies favoring recall) from what is a judgment.</li>
+<li><em>Sending first drafts of report paragraaphs</em> pasting our first drafts of sections of the report while writing it helps us with clarity and organization of our writing.</li>
+</ul>
+<p><strong>How our prompts changed.</strong> Early prompts were quite small and limited with our scope. Things like “we are using a kaggle ibm dataset, <em>our problem statement</em>, here is what we’ve explored, what are some other ways of running EDA on this?” but still detailed, as we continued though, questions required more context, which led to lengthier prompts with more specific demands.</p>
+</section>
+<section id="benefits" class="level2">
+<h2 class="anchored" data-anchor-id="benefits">Benefits</h2>
+<ul>
+<li>Faster setup of report structure, slide plan and notebook sections, which left more time for understanding and interpreting results, as well as research.</li>
+<li>Explanations on request, at the point where we were confused (things such as potential leakage, code checks, and more).</li>
+</ul>
+</section>
+<section id="limitations-1" class="level2">
+<h2 class="anchored" data-anchor-id="limitations-1">Limitations</h2>
+<ul>
+<li>It could not run our real data. Code was tested on stand-in data and then run by us, so variable names and output formats sometimes needed fixing.</li>
+<li>It sometimes got facts wrong or imprecise and needed checking. For example, a first summary of the Equitable Growth turnover-cost range was wrong; on re-checking the source, the correct figures are an average of about 40% and a median of 23.5%. We now verify every number and citation against its source.</li>
+<li>It’s access is restricted on some sites, such as Kaggle, which it could not access.</li>
+<li>Its choices should always be questioned, such as the revising of a slide that implied use of test information, or its initial idea that we should leave our random forest and SVM untuned.</li>
+</ul>
+</section>
+<section id="reflection-on-ethical-use" class="level2">
+<h2 class="anchored" data-anchor-id="reflection-on-ethical-use">Reflection on ethical use</h2>
+<p>To use AI ethically, it was most optimal to always lay out a roadmap for what we were going to do. Attempts would first be made on our own, with pseudo-code, for more complex chunks, and also first drafts of interpretations, which were then pasted into the AI with notes on where to focus to revise and benefit us the most. We relied on it more than expected for structural purposes, such as structuring our report and our notebook, as well as making sure our code was well formatted and readable. Learning was not something that could be skipped out on, even if we wanted to, because we needed to not only present our project, but in order to actually write our interpretations down we needed a deeper understanding of what was going on. This is a large project and not one that can be finished with a surface level understanding, AI helped us by answering some of our deeper questions, giving us more confidence to attempt new things, and automating redundant revision tasks.</p>
+</section>
+</section>
+<section id="individual-contributions" class="level1">
+<h1>Individual Contributions</h1>
+<p>These were our main focuses, but each member also helped with others parts and correcting.</p>
+<div id="tbl-contrib" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-contrib-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;14: Individual contributions.
+</figcaption>
+<div aria-describedby="tbl-contrib-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Team member</th>
+<th>Role</th>
+<th>Contributions</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Rohit Binoy</td>
+<td>Data quality, EDA, research, sourcing</td>
+<td>data-quality checks, attrition-rate analysis, GVIF check</td>
+</tr>
+<tr class="even">
+<td>Raner Chow</td>
+<td>Modeling</td>
+<td>baseline and tuned models, feature experiments, model comparison</td>
+</tr>
+<tr class="odd">
+<td>Audrey Saidel</td>
+<td>evaluation and ethics</td>
+<td>calibration, subgroup audit, test evaluation, writing</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</section>
+
+
+<div id="quarto-appendix" class="default"><section id="appendix---data-dictionary" class="level1 appendix"><h2 class="anchored quarto-appendix-heading">Appendix - Data dictionary</h2><div class="quarto-appendix-contents">
+
+<p>Kaggle does not publish a full data dictionary. The rating codes below (Education, the satisfaction and involvement ratings, PerformanceRating and WorkLifeBalance) are from the “About Dataset” text on the Kaggle page.</p>
+<p>The other descriptions were written by our team from the column names and the data, and units that the dataset does not document are marked as such.</p>
+<div id="tbl-dictionary" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-dictionary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;15: Data dictionary.
+</figcaption>
+<div aria-describedby="tbl-dictionary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Attrition</code></td>
+<td>Target. Yes = the employee left.</td>
+</tr>
+<tr class="even">
+<td><code>Age</code></td>
+<td>Age in years.</td>
+</tr>
+<tr class="odd">
+<td><code>BusinessTravel</code></td>
+<td>Non-Travel, Travel Rarely or Travel Frequently.</td>
+</tr>
+<tr class="even">
+<td><code>DailyRate</code>, <code>HourlyRate</code>, <code>MonthlyRate</code></td>
+<td>Pay-rate columns (units not documented). They behave like noise in this data.</td>
+</tr>
+<tr class="odd">
+<td><code>Department</code></td>
+<td>Human Resources, Research &amp; Development or Sales.</td>
+</tr>
+<tr class="even">
+<td><code>DistanceFromHome</code></td>
+<td>Distance from home to work (units not documented).</td>
+</tr>
+<tr class="odd">
+<td><code>Education</code></td>
+<td>1 Below College, 2 College, 3 Bachelor, 4 Master, 5 Doctor.</td>
+</tr>
+<tr class="even">
+<td><code>EducationField</code></td>
+<td>Field of study (six categories).</td>
+</tr>
+<tr class="odd">
+<td><code>EmployeeCount</code>, <code>Over18</code>, <code>StandardHours</code></td>
+<td>Constant columns, dropped.</td>
+</tr>
+<tr class="even">
+<td><code>EmployeeNumber</code></td>
+<td>Employee identifier, dropped.</td>
+</tr>
+<tr class="odd">
+<td><code>EnvironmentSatisfaction</code></td>
+<td>1 Low, 2 Medium, 3 High, 4 Very High.</td>
+</tr>
+<tr class="even">
+<td><code>Gender</code></td>
+<td>Female or Male. A sensitive attribute: it is a model input in the final model, it is audited, and it is removed in the sensitivity refit.</td>
+</tr>
+<tr class="odd">
+<td><code>JobInvolvement</code></td>
+<td>1 Low, 2 Medium, 3 High, 4 Very High.</td>
+</tr>
+<tr class="even">
+<td><code>JobLevel</code></td>
+<td>Job level, 1 to 5.</td>
+</tr>
+<tr class="odd">
+<td><code>JobRole</code></td>
+<td>Nine job roles.</td>
+</tr>
+<tr class="even">
+<td><code>JobSatisfaction</code></td>
+<td>1 Low, 2 Medium, 3 High, 4 Very High.</td>
+</tr>
+<tr class="odd">
+<td><code>MaritalStatus</code></td>
+<td>Single, Married or Divorced.</td>
+</tr>
+<tr class="even">
+<td><code>MonthlyIncome</code></td>
+<td>Monthly income (units not documented).</td>
+</tr>
+<tr class="odd">
+<td><code>NumCompaniesWorked</code></td>
+<td>Number of companies worked at before this one (the 0 code is recoded to 1).</td>
+</tr>
+<tr class="even">
+<td><code>OverTime</code></td>
+<td>Whether the employee works overtime (Yes/No).</td>
+</tr>
+<tr class="odd">
+<td><code>PercentSalaryHike</code></td>
+<td>Percentage salary increase at the last raise.</td>
+</tr>
+<tr class="even">
+<td><code>PerformanceRating</code></td>
+<td>1 Low, 2 Good, 3 Excellent, 4 Outstanding; only 3 and 4 occur.</td>
+</tr>
+<tr class="odd">
+<td><code>RelationshipSatisfaction</code></td>
+<td>1 Low, 2 Medium, 3 High, 4 Very High.</td>
+</tr>
+<tr class="even">
+<td><code>StockOptionLevel</code></td>
+<td>Stock option level, 0 to 3.</td>
+</tr>
+<tr class="odd">
+<td><code>TotalWorkingYears</code></td>
+<td>Total years of work experience.</td>
+</tr>
+<tr class="even">
+<td><code>TrainingTimesLastYear</code></td>
+<td>Number of training sessions last year.</td>
+</tr>
+<tr class="odd">
+<td><code>WorkLifeBalance</code></td>
+<td>1 Bad, 2 Good, 3 Better, 4 Best.</td>
+</tr>
+<tr class="even">
+<td><code>YearsAtCompany</code></td>
+<td>Years at the company.</td>
+</tr>
+<tr class="odd">
+<td><code>YearsInCurrentRole</code></td>
+<td>Years in the current role.</td>
+</tr>
+<tr class="even">
+<td><code>YearsSinceLastPromotion</code></td>
+<td>Years since the last promotion.</td>
+</tr>
+<tr class="odd">
+<td><code>YearsWithCurrManager</code></td>
+<td>Years with the current manager.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+</div></section></div></main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
